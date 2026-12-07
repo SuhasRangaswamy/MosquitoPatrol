@@ -76,7 +76,7 @@ export function drawHud(ctx, g) {
   }
 }
 
-export function drawDebug(ctx, g, fps) {
+export function drawDebug(ctx, g, fps, extra = '') {
   ctx.lineWidth = 2; ctx.strokeStyle = '#0f0';
   const ring = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); };
   ring(g.player.x, g.player.y, PLAYER.radius);
@@ -84,7 +84,7 @@ export function drawDebug(ctx, g, fps) {
   g.mosquitoes.forEach((m) => ring(m.x, m.y, MOSQUITO.radius));
   ctx.font = '20px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#000';
-  ctx.fillText(`${fps.toFixed(0)} fps  t=${g.elapsed.toFixed(1)}s`, 24, 80);
+  ctx.fillText(`${fps.toFixed(0)} fps  t=${g.elapsed.toFixed(1)}s ${extra}`, 24, 80);
 }
 
 // Full flat scene (the 2D renderer).
@@ -98,8 +98,8 @@ export function render(ctx, g, debug, fps) {
 }
 
 // Overlay only (used on top of the 3D view): HUD and debug circles on a transparent canvas.
-export function renderOverlay(ctx, g, debug, fps) {
+export function renderOverlay(ctx, g, debug, fps, extra = '') {
   ctx.clearRect(0, 0, SCREEN.w, SCREEN.h);
   drawHud(ctx, g);
-  if (debug) drawDebug(ctx, g, fps);
+  if (debug) drawDebug(ctx, g, fps, extra);
 }

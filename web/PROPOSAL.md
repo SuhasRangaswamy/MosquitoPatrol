@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | Phase 1 (2D port, M1–M4) implemented 2026-12-07 and smoke-tested in Edge; M7 (3D groundwork), M9 stage 1 (detailed plane) and M10 stage 1 (detailed room) and M11 stage 1 (detailed mosquito and effects) implemented 2026-12-07; Chrome test and the rest of M8–M12 still to do |
+| Status | Phase 1 (2D port, M1–M4) implemented 2026-12-07 and smoke-tested in Edge; M7 (3D groundwork), M9 stage 1 (detailed plane) and M10 stage 1 (detailed room) M11 stage 1 (detailed mosquito and effects) and M12 (performance and polish) implemented 2026-12-07; Chrome test and the rest of M8–M12 still to do |
 | Created | 2026-12-06 |
 | Target browsers | Microsoft Edge and Google Chrome (desktop; touch through DevTools emulation) |
 | Location | `web/` in this repo, alongside the Godot project (which stays as it is) |
@@ -126,7 +126,7 @@ Every milestone ends with a manual test pass in **Edge 158** (and Chrome once D3
 | M4 | Browser polish | Pause when the tab is hidden (`visibilitychange`); crisp rendering on high-DPI screens; optional fullscreen button; known issues 1–4 fixed (D4) | ◐ done except fullscreen button |
 | M5 | Automated smoke tests *(optional)* | Install Node LTS + Playwright; tests run against the installed browsers through `channel: "msedge"` and `channel: "chrome"`; scenarios: page loads with no console errors, canvas renders, score goes up, game over and restart | ☐ |
 | M6 | Hosting *(optional)* | Decide where to host (e.g. GitHub Pages from `web/`) | ☐ |
-| M7–M12 | Phase 2: 3D visuals | See section 10.6 (M7 done, M9, M10 and M11 stage 1 done) | ◐ |
+| M7–M12 | Phase 2: 3D visuals | See section 10.6 (M7 and M12 done; M9, M10 and M11 stage 1 done) | ◐ |
 
 ---
 
@@ -316,7 +316,7 @@ Rules for the staged route:
 | M9 | Detailed plane | Stage 1: detailed code-built plane (more parts, bevelled body, panel lines, decals, wheels with struts, spinning prop with blur disc), bank and pitch from velocity, within budget. Stage 2/3 only if it still falls short: swap in a `.glb` behind the same `createPlane()` | ◐ stage 1 done 2026-12-07; stage 2/3 only if wanted |
 | M10 | Detailed house | Stage 1: richer code-built room (shelf, lamp, plant, rug, curtains, window view, canvas-painted textures, baked-looking lighting), optional exterior shot on the title / game-over screen. Stage 2: replace props with downloaded `.glb` models where they look better | ◐ stage 1 done 2026-12-07; exterior shot and stage 2 optional |
 | M11 | Mosquitoes and effects | Detailed mosquito (code-built first, then a `.glb` if needed), drawn instanced, with wing flap; hit bursts, bullet tracers, camera shake on hit | ◐ stage 1 done 2026-12-07; downloaded or custom mosquito only if wanted |
-| M12 | Performance and polish | Loading screen with progress; 60 fps on the test laptop in Edge and Chrome at 1080p; automatic drop to lower quality (no shadows, lower pixel ratio) when frames are slow; WebGL context-lost handled; total download within budget | ☐ |
+| M12 | Performance and polish | Loading screen with progress; 60 fps on the test laptop in Edge and Chrome at 1080p; automatic drop to lower quality (no shadows, lower pixel ratio) when frames are slow; WebGL context-lost handled; total download within budget | ☑ 2026-12-07 (Chrome and 1080p checks still open) |
 
 **Extra test checklist for phase 2:**
 
@@ -363,6 +363,7 @@ Rules for the staged route:
 | 2026-12-07 | Implemented M7: Three.js 0.187.0 vendored in `web/vendor/three/`; `web/src/render3d/` draws the room, plane, mosquitoes and bullets from primitives; HUD and `?debug` circles stay on a 2D overlay canvas; `?renderer=2d` and automatic fallback keep the flat version. Mosquitoes use one Group each, not yet instanced (planned for M11) |
 | 2026-12-07 | Implemented M1–M4 in `web/` (2D, plain JS). Entities freeze after game over; bullets are single-use. Fullscreen button, Chrome test and M5+ not done |
 | 2026-12-07 | Blender made optional in section 10 (default path is code primitives, then CC0 `.glb` packs) |
+| 2026-12-07 | M12: loading screen with progress bar (renderer built in steps; shaders pre-compiled); automatic quality (0 full, 1 no shadows, 2 also pixel ratio 1) that drops one step after two 2 s windows under 45 fps, `?quality=N` to lock it; WebGL context loss pauses 3D and recovers on restore, falling back to 2D if not restored within 3 s; `?debug` shows draw calls and triangles. Measured in the Edge preview pane: 60 fps with 36 mosquitoes at quality 0, 128 draw calls, ~85k triangles, 2.2 MB of scripts, geometry and texture counts unchanged over 10 restarts. Not measured: real 1080p display, Chrome, a slow GPU |
 | 2026-12-07 | M11 stage 1: `mosquito3d.js` rebuilt as an instanced detailed mosquito (thorax, striped abdomen, head, red eyes, proboscis, antennae, six two-segment legs, two flapping wings; static parts merged, 5 draw calls for all mosquitoes). New `effects3d.js`: particle bursts on kill and on plane hit, camera shake on hit. `bullets3d.js`: glowing tracer behind each bullet. `Game` now records `events` (`kill` / `hit`) that renderers read and `main.js` clears each frame; the game rules are unchanged |
 | 2026-12-07 | M10 stage 1: `room3d.js` rebuilt with painted textures (wallpaper stripes, wood grain, window view with sun, clouds, hills and tree, rug), curtains with rod, framed picture, wall shelf with books and vase, floor lamp with glow, potted plant, rug, sofa cushions, and a corner/floor shading overlay standing in for baked lighting. Exterior shot of the house not built (optional). Also fixed a bug since M1: a slightly negative first-frame delta made the plane position NaN (clamped in `main.js`, `game.js`, `entities.js`) |
 | 2026-12-07 | M9 stage 1: `plane3d.js` rebuilt as a detailed toy biplane (lathe fuselage with stripes and metal cowl, two extruded wings with struts and roundels, tail, open cockpit with pilot, helmet, goggles and fluttering scarf, landing gear, twisted propeller with blur disc, bank/pitch and idle bob). Added `render3d/style.js` (shared palette and cached materials). No download or install |

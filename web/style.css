@@ -14,3 +14,19 @@ canvas {
   -webkit-user-select: none;
   /* width/height/left/top are set by main.js to letterbox 16:9 */
 }
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #1a1a1a;
+  color: #fff;
+  font: 600 28px "Segoe UI", system-ui, sans-serif;
+  z-index: 10;
+}
+#loading-bar { width: min(60vw, 420px); height: 12px; background: #333; border-radius: 6px; overflow: hidden; }
+#loading-fill { width: 0; height: 100%; background: #d94b4b; transition: width 0.15s; }

@@ -12,7 +12,7 @@ python -m http.server 8000 --directory web
 
 Open `http://localhost:8000` in Edge or Chrome. Drag (mouse or touch) to move the plane; it fires on its own.
 
-URL options: `?renderer=2d` flat version, `?seed=123` repeatable spawns, `?debug` hit circles and an FPS counter. The 3D view is the default; if WebGL2 is unavailable the game falls back to 2D by itself.
+URL options: `?renderer=2d` flat version, `?quality=0|1|2` lock the 3D quality (default is automatic: it drops a step if the frame rate stays under 45 fps), `?seed=123` repeatable spawns, `?debug` hit circles, FPS and draw calls. The 3D view is the default; if WebGL2 is unavailable the game falls back to 2D by itself.
 
 ## Layout
 

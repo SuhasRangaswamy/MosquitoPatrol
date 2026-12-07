@@ -32,5 +32,5 @@ export function createScene(canvas) {
   sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
 
-  return { renderer, scene, camera };
+  return { renderer, scene, camera, sun };
 }
