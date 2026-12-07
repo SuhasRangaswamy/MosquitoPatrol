@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | Phase 1 (2D port, M1–M4) implemented 2026-12-07 and smoke-tested in Edge; M7 (3D groundwork with placeholder shapes) implemented 2026-12-07; Chrome test and M8–M12 still to do |
+| Status | Phase 1 (2D port, M1–M4) implemented 2026-12-07 and smoke-tested in Edge; M7 (3D groundwork), M9 stage 1 (detailed plane) and M10 stage 1 (detailed room) and M11 stage 1 (detailed mosquito and effects) implemented 2026-12-07; Chrome test and the rest of M8–M12 still to do |
 | Created | 2026-12-06 |
 | Target browsers | Microsoft Edge and Google Chrome (desktop; touch through DevTools emulation) |
 | Location | `web/` in this repo, alongside the Godot project (which stays as it is) |
@@ -126,7 +126,7 @@ Every milestone ends with a manual test pass in **Edge 158** (and Chrome once D3
 | M4 | Browser polish | Pause when the tab is hidden (`visibilitychange`); crisp rendering on high-DPI screens; optional fullscreen button; known issues 1–4 fixed (D4) | ◐ done except fullscreen button |
 | M5 | Automated smoke tests *(optional)* | Install Node LTS + Playwright; tests run against the installed browsers through `channel: "msedge"` and `channel: "chrome"`; scenarios: page loads with no console errors, canvas renders, score goes up, game over and restart | ☐ |
 | M6 | Hosting *(optional)* | Decide where to host (e.g. GitHub Pages from `web/`) | ☐ |
-| M7–M12 | Phase 2: 3D visuals | See section 10.6 (M7 done) | ◐ |
+| M7–M12 | Phase 2: 3D visuals | See section 10.6 (M7 done, M9, M10 and M11 stage 1 done) | ◐ |
 
 ---
 
@@ -184,6 +184,7 @@ Then open `http://localhost:8000` in Edge, and in Chrome.
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-07 | D1 = A (JS + Canvas 2D), D2 = plain JS, D4 = fix known issues, D5 = by hand | Implemented as recommended; the owner asked for the 2D port first |
+| 2026-12-07 | D9 = stylised toy; D10 = staged asset route: code-built first, then downloaded models, then custom models | Developer's choice. Keeps the game playable and install-free at every stage, and spends modeling effort only where needed |
 | 2026-12-06 | The browser version lives in `web/`; the Godot project stays where it is | Project requirement |
 | 2026-12-06 | Targets are Edge and Chrome only | Project requirement |
 
@@ -265,13 +266,24 @@ web/
 
 | Option | Look | Cost and effort | Notes |
 |---|---|---|---|
-| **a. Custom models made in Blender** *(optional, only if b and d are not detailed enough)* | Unique, matches the game exactly | Needs Blender (free; **not installed**, see 10.5) and modeling time, roughly 1–3 days per hero model for a low-poly stylised look | We own them outright. Export as glTF binary (`.glb`) |
-| **b. CC0 / permissive asset packs** (e.g. Kenney, Quaternius, Poly Pizza) (**recommended: plane, mosquito and room props**) | Good, but styles can clash between packs | Free and fast | Check each license; record it in `assets/CREDITS.md`; pick one pack style for consistency |
+| **a. Custom models made in Blender** *(**stage 3**, only if b and d are not detailed enough)* | Unique, matches the game exactly | Needs Blender (free; **not installed**, see 10.5) and modeling time, roughly 1–3 days per hero model for a low-poly stylised look | We own them outright. Export as glTF binary (`.glb`) |
+| **b. CC0 / permissive asset packs** (e.g. Kenney, Quaternius, Poly Pizza) (**stage 2**) | Good, but styles can clash between packs | Free and fast | Check each license; record it in `assets/CREDITS.md`; pick one pack style for consistency |
 | c. Bought assets (e.g. Sketchfab, CGTrader, Fab) | Can be very detailed | Paid per model; licenses vary | Check that the license allows web games and redistribution inside a public repo |
-| **d. Built in code from Three.js primitives** (**recommended to start**) | Clean, simple, "toy" look | No tools, no files, no installs | Matches the current "everything in code" rule but is limited in detail. Used for the placeholder pass (M7) and can stay for any model that looks good enough |
+| **d. Built in code from Three.js primitives** (**stage 1**) | Clean, simple, "toy" look | No tools, no files, no installs | Matches the current "everything in code" rule but is limited in detail. Used for the placeholder pass (M7) and can stay for any model that looks good enough |
 | e. AI-generated 3D models | Varies, usually needs clean-up | Fast first drafts | Check license terms; often needs clean-up (a mesh and texture editor such as Blender) before use |
 
-**Recommendation: no Blender by default.** Build placeholders from primitives first (d) so the 3D pipeline can be tested early. Then swap in ready-made `.glb` models from one CC0 pack (b) for the plane, mosquito and room props; Three.js loads them directly and they need no editing. Install Blender and make custom models (a) only if, after that, the plane or house still isn't detailed enough, or a downloaded model needs recoloring or fixing. Only original or properly licensed assets; nothing copied from existing games.
+**Decided route (2026-12-07): three stages, in this order.** Each stage ships a playable game; a later stage replaces a model only if it is a clear improvement.
+
+| Stage | Source | Used for | Moves on when |
+|---|---|---|---|
+| **1. Code-built** | Three.js primitives and extrusions (option d). No downloads, no new tools | Plane, mosquito and house, with as much detail as code can give: more parts, bevels, panel lines, canvas-drawn textures, props such as shelf, lamp, plant and rug | The model looks good enough for a model of its kind, or the next detail would cost more than a downloaded model would |
+| **2. Downloaded models** | CC0 / permissively licensed `.glb` packs (option b), one pack style per model family | Models that stage 1 cannot make look good (typically the house props and the plane) | A downloaded model fits the style (D9) and budgets, or none exists |
+| **3. Custom models** | Blender (option a) | Anything still missing or clashing with the style | Done |
+
+Rules for the staged route:
+- Every stage uses the same loader and the same model contract (one root node, origin at the hit-circle center, +x forward), so swapping a model changes no game code. Stage 1 code-built models sit behind the same `createPlane()` / `createMosquito()` / `createRoom()` functions that load a `.glb` later.
+- **Before any download (stage 2):** state filename, source, size and license and get the developer's OK; record the asset in `assets/CREDITS.md`. Install Blender (stage 3) only after the developer agrees, since it installs software.
+- Only original or properly licensed assets; nothing copied from existing games.
 
 **Art direction to agree before modeling (D9):** a stylised "toy" look (smooth shapes, soft colors, a little bevel, gentle baked lighting) suits the toy airplane and stays readable on a phone-sized screen. Keep the current palette as the starting point (plane red `#d94b4b`, walls `#e8d9b5`, floor `#8b5a2b`, window sky `#9fd3f0`, see `docs/06-assets-and-rendering.md`).
 
@@ -300,10 +312,10 @@ web/
 | # | Milestone | Done when | Status |
 |---|---|---|---|
 | M7 | 3D groundwork | Three.js vendored; `render3d/` draws the game with **primitive placeholder shapes**; `?renderer=2d` still works; play area and input line up exactly with 2D; `?debug` hit circles drawn over the 3D view | ☐ |
-| M8 | Art direction and asset sources | D9 and D10 decided; a mood board (screenshots of the placeholder scene + reference images) agreed; asset pack chosen and its license recorded. Blender is installed only if D10 calls for custom models | ☐ |
-| M9 | Detailed plane | Final plane model (downloaded or custom) loaded from `.glb`; propeller spins; bank and pitch follow movement; within budget | ☐ |
-| M10 | Detailed house | Room model with window view, props and baked lighting; optional exterior shot of the house on the title / game-over screen | ☐ |
-| M11 | Mosquitoes and effects | Final mosquito model, instanced, with wing flap; hit bursts, bullet tracers, camera shake on hit | ☐ |
+| M8 | Art direction and asset route | **Done in the plan:** D9 and D10 decided (stylised toy; staged route code-built → downloaded → custom, section 10.4). Left to do when building: a short mood board (screenshots of the placeholder scene plus reference images) and the shared material and color palette in `render3d/style.js` | ◐ |
+| M9 | Detailed plane | Stage 1: detailed code-built plane (more parts, bevelled body, panel lines, decals, wheels with struts, spinning prop with blur disc), bank and pitch from velocity, within budget. Stage 2/3 only if it still falls short: swap in a `.glb` behind the same `createPlane()` | ◐ stage 1 done 2026-12-07; stage 2/3 only if wanted |
+| M10 | Detailed house | Stage 1: richer code-built room (shelf, lamp, plant, rug, curtains, window view, canvas-painted textures, baked-looking lighting), optional exterior shot on the title / game-over screen. Stage 2: replace props with downloaded `.glb` models where they look better | ◐ stage 1 done 2026-12-07; exterior shot and stage 2 optional |
+| M11 | Mosquitoes and effects | Detailed mosquito (code-built first, then a `.glb` if needed), drawn instanced, with wing flap; hit bursts, bullet tracers, camera shake on hit | ◐ stage 1 done 2026-12-07; downloaded or custom mosquito only if wanted |
 | M12 | Performance and polish | Loading screen with progress; 60 fps on the test laptop in Edge and Chrome at 1080p; automatic drop to lower quality (no shadows, lower pixel ratio) when frames are slow; WebGL context-lost handled; total download within budget | ☐ |
 
 **Extra test checklist for phase 2:**
@@ -323,8 +335,8 @@ web/
 | D6 | Which 3D library? *(decided: Three.js)* | Three.js · Babylon.js · Godot 3D web export · raw WebGL | **Three.js** (10.2) |
 | D7 | How is Three.js delivered? *(decided: vendored, v0.187.0)* | Vendored pinned copy in `web/vendor/` · CDN (e.g. jsDelivr) with import map · npm + bundler | **Vendored copy**: works offline, no build step, no third-party request at load |
 | D8 | Camera *(decided: perspective, 22° FOV; aligns exactly with the 2D hit circles)* | Narrow-FOV perspective · orthographic | **Perspective, ~22° FOV**: depth in the room with little distortion. Orthographic if alignment proves fiddly |
-| D9 | Art style | Stylised toy / low-poly · realistic PBR | **Stylised toy**: readable at small size, cheaper to make and to render |
-| D10 | Asset sources | Code primitives · CC0 packs · bought · custom Blender · AI-generated | **Primitives first → CC0 `.glb` models for plane, mosquito and room. Blender only if that is not detailed enough** (10.4) |
+| D9 | Art style *(decided 2026-12-07: stylised toy)* | Stylised toy / low-poly · realistic PBR | **Stylised toy**: readable at small size, cheaper to make and to render |
+| D10 | Asset sources *(decided 2026-12-07: staged route)* | Code primitives · CC0 packs · bought · custom Blender · AI-generated | **Stage 1 code-built → stage 2 downloaded CC0 `.glb` models → stage 3 custom Blender models** (10.4). Each stage only if the previous one is not good enough |
 | D11 | Where do large source files live? | In git · Git LFS · outside the repo | **In git** while files stay under ~10 MB each; move to LFS if they grow |
 | D12 | Does the Godot version get 3D too? | Yes · no, 3D is browser-only | **Browser only** for now (the request is for the web version); note the visual difference between versions here |
 
@@ -351,3 +363,7 @@ web/
 | 2026-12-07 | Implemented M7: Three.js 0.187.0 vendored in `web/vendor/three/`; `web/src/render3d/` draws the room, plane, mosquitoes and bullets from primitives; HUD and `?debug` circles stay on a 2D overlay canvas; `?renderer=2d` and automatic fallback keep the flat version. Mosquitoes use one Group each, not yet instanced (planned for M11) |
 | 2026-12-07 | Implemented M1–M4 in `web/` (2D, plain JS). Entities freeze after game over; bullets are single-use. Fullscreen button, Chrome test and M5+ not done |
 | 2026-12-07 | Blender made optional in section 10 (default path is code primitives, then CC0 `.glb` packs) |
+| 2026-12-07 | M11 stage 1: `mosquito3d.js` rebuilt as an instanced detailed mosquito (thorax, striped abdomen, head, red eyes, proboscis, antennae, six two-segment legs, two flapping wings; static parts merged, 5 draw calls for all mosquitoes). New `effects3d.js`: particle bursts on kill and on plane hit, camera shake on hit. `bullets3d.js`: glowing tracer behind each bullet. `Game` now records `events` (`kill` / `hit`) that renderers read and `main.js` clears each frame; the game rules are unchanged |
+| 2026-12-07 | M10 stage 1: `room3d.js` rebuilt with painted textures (wallpaper stripes, wood grain, window view with sun, clouds, hills and tree, rug), curtains with rod, framed picture, wall shelf with books and vase, floor lamp with glow, potted plant, rug, sofa cushions, and a corner/floor shading overlay standing in for baked lighting. Exterior shot of the house not built (optional). Also fixed a bug since M1: a slightly negative first-frame delta made the plane position NaN (clamped in `main.js`, `game.js`, `entities.js`) |
+| 2026-12-07 | M9 stage 1: `plane3d.js` rebuilt as a detailed toy biplane (lathe fuselage with stripes and metal cowl, two extruded wings with struts and roundels, tail, open cockpit with pilot, helmet, goggles and fluttering scarf, landing gear, twisted propeller with blur disc, bank/pitch and idle bob). Added `render3d/style.js` (shared palette and cached materials). No download or install |
+| 2026-12-07 | Decided D9 and D10: staged asset route (code-built → downloaded → custom), written into 10.4, M8–M11 and the decision tables |

@@ -20,6 +20,7 @@ export class Game {
   constructor(rand = Math.random) {
     this.rand = rand;
     this.player = new Player();
+    this.events = [];   // {type:'kill'|'hit', x, y}; renderers read them, main.js clears them each frame
     this.highScore = loadHighScore();
     this.start();
   }
@@ -37,7 +38,7 @@ export class Game {
 
   update(dt) {
     if (!this.playing) return; // frozen after game over (fixes known issue: score rising after game over)
-    dt = Math.min(dt, GAME.maxDelta);
+    dt = Math.max(0, Math.min(dt, GAME.maxDelta));
 
     this.elapsed += dt;
     this.spawnTimer -= dt;
@@ -76,9 +77,11 @@ export class Game {
         bullet.dead = true;
         m.dead = true;
         this.score += GAME.pointsPerKill;
+        this.events.push({ type: 'kill', x: m.x, y: m.y });
       } else if (Math.hypot(this.player.x - m.x, this.player.y - m.y) < rp) {
         m.dead = true;
         this.lives -= 1;
+        this.events.push({ type: 'hit', x: m.x, y: m.y });
         if (this.lives <= 0) { this._gameOver(); return; }
       }
     }

@@ -3,8 +3,9 @@
 import { createScene } from './scene.js';
 import { createRoom } from './room3d.js';
 import { createPlane } from './plane3d.js';
-import { createMosquito } from './mosquito3d.js';
+import { createMosquitoes } from './mosquito3d.js';
 import { createBullets } from './bullets3d.js';
+import { createEffects } from './effects3d.js';
 
 export function createRenderer3d(canvas, { onContextLost } = {}) {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL2 is not available');
@@ -13,9 +14,9 @@ export function createRenderer3d(canvas, { onContextLost } = {}) {
   scene.add(createRoom());
   const plane = createPlane();
   const bullets = createBullets();
-  scene.add(plane, bullets);
-
-  const mosquitoGroups = new Map(); // game Mosquito -> THREE.Group
+  const mosquitoes = createMosquitoes();
+  const effects = createEffects(camera);
+  scene.add(plane, bullets, mosquitoes, effects.object);
 
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
@@ -29,18 +30,14 @@ export function createRenderer3d(canvas, { onContextLost } = {}) {
     },
 
     draw(game, dt) {
+      for (const e of game.events) {
+        effects.burst(e.type, e.x, e.y);
+        if (e.type === 'hit') effects.shake(16, 0.4);
+      }
       plane.userData.update(game.player, dt, game.playing);
       bullets.userData.update(game.bullets);
-
-      const live = new Set(game.mosquitoes);
-      for (const [m, g] of mosquitoGroups) {
-        if (!live.has(m)) { scene.remove(g); mosquitoGroups.delete(m); }
-      }
-      for (const m of game.mosquitoes) {
-        let g = mosquitoGroups.get(m);
-        if (!g) { g = createMosquito(); mosquitoGroups.set(m, g); scene.add(g); }
-        g.userData.update(m);
-      }
+      mosquitoes.userData.update(game.mosquitoes);
+      effects.update(dt);
       renderer.render(scene, camera);
     },
 

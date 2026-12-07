@@ -78,13 +78,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  const dt = Math.max(0, Math.min((now - last) / 1000, 0.05)); // rAF time can precede `last` on the first frame
   last = now;
   if (dt > 0) fps += (1 / dt - fps) * 0.1;
   if (!paused) {
     game.update(dt);
     if (r3d) { r3d.draw(game, dt); renderOverlay(ctx, game, debug, fps); }
     else render(ctx, game, debug, fps);
+    game.events.length = 0;
   }
   requestAnimationFrame(frame);
 }

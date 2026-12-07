@@ -24,7 +24,7 @@ export class Player {
     const dx = gx - this.x, dy = gy - this.y;
     const dist = Math.hypot(dx, dy);
     const step = PLAYER.speed * dt;
-    if (dist <= step) { this.x = gx; this.y = gy; }
+    if (dist <= step || dist === 0) { this.x = gx; this.y = gy; }
     else { this.x += (dx / dist) * step; this.y += (dy / dist) * step; }
 
     this.fireTimer -= dt;

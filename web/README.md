@@ -22,7 +22,7 @@ URL options: `?renderer=2d` flat version, `?seed=123` repeatable spawns, `?debug
 | `src/game.js` | State, spawner, difficulty ramp, collisions, scoring, high score |
 | `src/entities.js` | Player, Bullet, Mosquito: state only, no drawing |
 | `src/render2d.js` | Canvas 2D drawing: the full flat scene, and the HUD/debug overlay used on top of 3D |
-| `src/render3d/` | Three.js scene: `scene.js` camera and lights, `room3d.js`, `plane3d.js`, `mosquito3d.js`, `bullets3d.js`. Placeholder shapes built from primitives |
+| `src/render3d/` | Three.js scene: `scene.js` camera and lights, `style.js` palette and materials, `room3d.js` (detailed room), `plane3d.js` (detailed biplane), `mosquito3d.js` (instanced), `bullets3d.js` (with tracers), `effects3d.js` (bursts, camera shake). All built from primitives |
 | `src/input.js` | Pointer Events mapped to 1280×720 logical coordinates |
 | `src/storage.js` | High score in `localStorage` |
 | `src/main.js` | Canvas scaling, game loop, pause on hidden tab |
