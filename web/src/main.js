@@ -1,0 +1,94 @@
+// Boot: renderer choice, canvas scaling (letterbox), game loop, input wiring.
+//   ?renderer=2d   force the flat Canvas 2D version
+//   ?seed=123      repeatable spawns        ?debug   hit circles + FPS
+import { SCREEN } from './config.js';
+import { Game, makeRng } from './game.js';
+import { Input } from './input.js';
+import { render, renderOverlay } from './render2d.js';
+
+const params = new URLSearchParams(location.search);
+const seed = params.has('seed') ? parseInt(params.get('seed'), 10) : null;
+const debug = params.has('debug');
+
+const canvas = document.getElementById('game');   // 2D canvas: whole scene in 2D mode, HUD overlay in 3D mode
+const ctx = canvas.getContext('2d');
+const game = new Game(makeRng(Number.isFinite(seed) ? seed : null));
+const input = new Input(canvas);
+
+input.onPress = (x, y) => {
+  if (!game.playing) game.start();
+  else game.player.setTarget(x, y);
+};
+input.onMove = (x, y) => { if (game.playing) game.player.setTarget(x, y); };
+
+// ---- renderer selection: 3D unless asked otherwise or unavailable ----
+let r3d = null;
+let glCanvas = null;
+
+function use2d(reason) {
+  if (reason) console.warn('Using the 2D renderer:', reason);
+  if (r3d) { r3d.dispose(); r3d = null; }
+  if (glCanvas) { glCanvas.remove(); glCanvas = null; }
+  resize();
+}
+
+async function init3d() {
+  if (params.get('renderer') === '2d') return;
+  try {
+    const { createRenderer3d } = await import('./render3d/index.js');
+    glCanvas = document.createElement('canvas');
+    document.body.insertBefore(glCanvas, canvas);   // behind the overlay
+    glCanvas.style.pointerEvents = 'none';
+    r3d = createRenderer3d(glCanvas, { onContextLost: () => use2d('WebGL context lost') });
+  } catch (err) {
+    use2d(err && err.message ? err.message : String(err));
+  }
+}
+
+function place(el, left, top, w, h) {
+  el.style.width = `${w}px`; el.style.height = `${h}px`;
+  el.style.left = `${left}px`; el.style.top = `${top}px`;
+}
+
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const scale = Math.min(vw / SCREEN.w, vh / SCREEN.h);
+  const cssW = SCREEN.w * scale, cssH = SCREEN.h * scale;
+  const left = (vw - cssW) / 2, top = (vh - cssH) / 2;
+  const dpr = window.devicePixelRatio || 1;
+  place(canvas, left, top, cssW, cssH);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  // Draw in logical 1280x720 coordinates regardless of the backing-store size.
+  ctx.setTransform(canvas.width / SCREEN.w, 0, 0, canvas.height / SCREEN.h, 0, 0);
+  if (glCanvas && r3d) { place(glCanvas, left, top, cssW, cssH); r3d.resize(cssW, cssH, dpr); }
+}
+window.addEventListener('resize', resize);
+
+await init3d();
+resize();
+
+let last = performance.now();
+let fps = 60;
+let paused = false;
+
+document.addEventListener('visibilitychange', () => {
+  paused = document.hidden;
+  last = performance.now(); // no jump when coming back
+});
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (dt > 0) fps += (1 / dt - fps) * 0.1;
+  if (!paused) {
+    game.update(dt);
+    if (r3d) { r3d.draw(game, dt); renderOverlay(ctx, game, debug, fps); }
+    else render(ctx, game, debug, fps);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.__game = game;                        // handy for DevTools and smoke tests
+window.__renderer = () => (r3d ? '3d' : '2d');
