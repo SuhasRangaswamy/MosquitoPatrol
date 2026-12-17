@@ -99,7 +99,7 @@ export class Game {
     for (const m of this.mosquitoes) {
       if (m.dead || m.x < ms.x - 30 || m.x > SCREEN.w + 20) continue;
       const d = Math.hypot(m.x - ms.x, m.y - ms.y);
-      if (d < bestD) { best = m; bestD = d; }
+      if (d < bestD && d <= MISSILE.lockRange) { best = m; bestD = d; }
     }
     ms.target = best;
   }

@@ -31,13 +31,14 @@ export const BULLET = { speed: 900, radius: 7, despawnMargin: 60 };   // removed
 export const MISSILE = {
   radius: 10,
   speedStart: 240,
-  speedMax: 760,
+  speedMax: 640,
   accel: 1100,
-  turnRate: 4.2,        // rad/s
+  turnRate: 3.0,        // rad/s
   dropTime: 0.2,        // seconds it falls from the wing before the motor lights
   launchAngle: 0.35,    // rad below horizontal at launch
   life: 3.2,
-  blastRadius: 90,
+  blastRadius: 70,
+  lockRange: 420,      // only mosquitoes closer than this can be locked on
   despawnMargin: 60,
   despawnY: { min: -80, max: 800 },
 };
