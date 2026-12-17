@@ -2,6 +2,8 @@
 
 A small arcade game. You fly a toy airplane around a cosy living room and shoot the mosquitoes that buzz in from the right. Survive as long as you can and beat your best score.
 
+**[Play it in your browser](https://suhasrangaswamy.github.io/MosquitoPatrol/)** (Edge or Chrome, no install).
+
 ![Gameplay: a red toy biplane shooting mosquitoes in a 3D living room](docs/images/gameplay.png)
 
 ## How to play
