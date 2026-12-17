@@ -25,6 +25,7 @@ URL options: `?renderer=2d` flat version, `?quality=0|1|2` lock the 3D quality (
 | `src/render3d/` | Three.js scene: `scene.js` camera and lights, `style.js` palette and materials, `room3d.js` (detailed room), `plane3d.js` (detailed biplane), `mosquito3d.js` (instanced), `bullets3d.js` (with tracers), `effects3d.js` (bursts, camera shake). All built from primitives |
 | `src/input.js` | Pointer Events mapped to 1280×720 logical coordinates |
 | `src/storage.js` | High score in `localStorage` |
-| `src/main.js` | Canvas scaling, game loop, pause on hidden tab |
+| `src/fullscreen.js` | Fullscreen button (bottom-right corner) and the `F` key |
+| `src/main.js` | Loading screen, canvas scaling, game loop, pause on hidden tab |
 
 Differences from Godot: entities freeze after game over (the score no longer rises); one bullet can kill only one mosquito.

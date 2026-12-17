@@ -11,6 +11,7 @@ A small arcade game. You fly a toy airplane around a cosy living room and shoot 
 - **Score:** each mosquito you shoot is worth 10 points.
 - **Lives:** you have 3 lives (the hearts at the top right). A mosquito that touches the plane costs one life. Mosquitoes that fly past you are not penalised.
 - **Game over:** when the last life is gone you see your score and your best score. Click or tap to play again. The best score is saved on your device.
+- **Fullscreen:** click the button in the bottom-right corner, or press `F`.
 - **It gets harder:** mosquitoes appear faster and fly faster the longer you survive.
 
 ![Game over screen with the final score and best score](docs/images/game-over.png)

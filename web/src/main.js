@@ -6,6 +6,7 @@ import { SCREEN } from './config.js';
 import { Game, makeRng } from './game.js';
 import { Input } from './input.js';
 import { render, renderOverlay } from './render2d.js';
+import { initFullscreen } from './fullscreen.js';
 
 const params = new URLSearchParams(location.search);
 const seed = params.has('seed') ? parseInt(params.get('seed'), 10) : null;
@@ -22,6 +23,8 @@ input.onPress = (x, y) => {
   else game.player.setTarget(x, y);
 };
 input.onMove = (x, y) => { if (game.playing) game.player.setTarget(x, y); };
+
+initFullscreen(document.getElementById('fullscreen'));
 
 // ---- loading screen ----
 const loadingEl = document.getElementById('loading');
