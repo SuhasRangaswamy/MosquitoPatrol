@@ -125,7 +125,7 @@ Every milestone ends with a manual test pass in **Edge 158** (and Chrome once D3
 | M3 | Gameplay parity | Score, lives, HUD, difficulty ramp, game over, tap to restart, high score kept across reloads. **Plays the same as the Godot build** | ☑ |
 | M4 | Browser polish | Pause when the tab is hidden (`visibilitychange`); crisp rendering on high-DPI screens; optional fullscreen button; known issues 1–4 fixed (D4) | ◐ done 2026-12-17; real fullscreen not yet tried in a normal browser window |
 | M5 | Automated smoke tests *(optional)* | Install Node LTS + Playwright; tests run against the installed browsers through `channel: "msedge"` and `channel: "chrome"`; scenarios: page loads with no console errors, canvas renders, score goes up, game over and restart | ☐ |
-| M6 | Hosting *(optional)* | Decide where to host (e.g. GitHub Pages from `web/`) | ☐ |
+| M6 | Hosting | GitHub Pages, deployed from `web/` by `.github/workflows/pages.yml` on every push to main (the workflow stamps `BUILD` in `index.html` with the commit id and leaves out `serve.py`). Needs Settings > Pages > Source: GitHub Actions, once | ◐ workflow added 2026-12-17; waiting for Pages to be enabled |
 | M7–M12 | Phase 2: 3D visuals | See section 10.6 (M7 and M12 done; M9, M10 and M11 stage 1 done; M8 partly) | ◐ |
 
 ---

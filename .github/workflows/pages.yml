@@ -1,0 +1,36 @@
+# Publishes the browser game (the web/ folder) to GitHub Pages on every push to main.
+# One-time setup in the repository: Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Deploy game to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp the build so browsers fetch fresh scripts after each deploy
+        run: sed -i "s/var BUILD = '[^']*'/var BUILD = '${GITHUB_SHA::7}'/" web/index.html
+      - name: Keep dev-only files out of the site
+        run: rm -f web/serve.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4
