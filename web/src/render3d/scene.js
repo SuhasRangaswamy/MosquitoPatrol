@@ -1,7 +1,7 @@
 // Renderer, camera and lights. World units = logical pixels; the play plane is z = 0
 // and a logical point (x, y) sits at world (x, -y, 0).
 import * as THREE from 'three';
-import { SCREEN } from '../config.js';
+import { SCREEN, DESIGN_W } from '../config.js';
 
 export const FOV = 22;                      // degrees, vertical
 // Distance at which the z = 0 plane exactly fills the 1280x720 view.
@@ -27,10 +27,26 @@ export function createScene(canvas) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const c = sun.shadow.camera;
-  c.left = -900; c.right = 900; c.top = 700; c.bottom = -700; c.near = 100; c.far = 2500;
+  c.left = -1150; c.right = 1150; c.top = 700; c.bottom = -700; c.near = 100; c.far = 2500;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
 
-  return { renderer, scene, camera, sun };
+  // The view is SCREEN.h tall and `w` wide (it follows the window). The room is built for DESIGN_W
+  // and shifted by (w - DESIGN_W) / 2 so that it stays centred; the camera and sun follow.
+  function setViewWidth(w) {
+    const shift = (w - DESIGN_W) / 2;
+    camera.aspect = w / SCREEN.h;
+    camera.updateProjectionMatrix();
+    camera.userData.base = new THREE.Vector3(w / 2, -SCREEN.h / 2, CAMERA_DISTANCE);   // effects.js shakes around these
+    camera.userData.look = new THREE.Vector3(w / 2, -SCREEN.h / 2, 0);
+    camera.position.copy(camera.userData.base);
+    camera.lookAt(camera.userData.look);
+    sun.position.set(300 + shift, 200, 900);
+    sun.target.position.set(w / 2, -SCREEN.h / 2, -150);
+    return shift;
+  }
+  setViewWidth(SCREEN.w);
+
+  return { renderer, scene, camera, sun, setViewWidth };
 }

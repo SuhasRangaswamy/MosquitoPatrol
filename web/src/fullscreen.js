@@ -1,5 +1,6 @@
 // Fullscreen button (and the F key). Hidden where the Fullscreen API is not available.
 export function initFullscreen(button) {
+  if (!button) return;
   const root = document.documentElement;
   const supported = !!(root.requestFullscreen && document.exitFullscreen);
   if (!supported) { button.remove(); return; }

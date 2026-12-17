@@ -5,8 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Mosquito Patrol</title>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js" } }
+<script>
+  // Cache busting: every module URL gets a version, so a browser can never mix old and new files.
+  // On localhost the version changes on every load; elsewhere bump BUILD when you publish a change.
+  (function () {
+    var BUILD = '2026-12-17a';
+    var v = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? String(Date.now()) : BUILD;
+    var mods = ['main', 'config', 'game', 'entities', 'input', 'storage', 'fullscreen', 'render2d',
+      'render3d/index', 'render3d/scene', 'render3d/room3d', 'render3d/plane3d', 'render3d/mosquito3d',
+      'render3d/bullets3d', 'render3d/missiles3d', 'render3d/effects3d', 'render3d/style'];
+    var imports = { three: new URL('vendor/three/three.module.js', location.href).href + '?v=' + v };
+    mods.forEach(function (m) {
+      var u = new URL('src/' + m + '.js', location.href).href;
+      imports[u] = u + '?v=' + v;
+    });
+    var map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports: imports });
+    document.head.appendChild(map);
+    window.__entry = imports[new URL('src/main.js', location.href).href];
+  })();
 </script>
 </head>
 <body>
@@ -16,6 +34,6 @@
   <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
 </button>
 <div id="loading"><div id="loading-label">Loading&hellip;</div><div id="loading-bar"><div id="loading-fill"></div></div></div>
-<script type="module" src="src/main.js"></script>
+<script>var t = document.createElement("script"); t.type = "module"; t.src = window.__entry; document.body.appendChild(t);</script>
 </body>
 </html>

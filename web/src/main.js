@@ -1,8 +1,8 @@
-// Boot: loading screen, renderer choice, canvas scaling (letterbox), game loop, input wiring.
+// Boot: loading screen, renderer choice, canvas scaling (fills the window; bars only at extreme shapes), game loop, input wiring.
 //   ?renderer=2d   force the flat Canvas 2D version
 //   ?quality=0|1|2 lock the 3D quality (0 full, 1 no shadows, 2 also pixel ratio 1); default is automatic
 //   ?seed=123      repeatable spawns        ?debug   hit circles, FPS, draw calls
-import { SCREEN } from './config.js';
+import { SCREEN, VIEW_W } from './config.js';
 import { Game, makeRng } from './game.js';
 import { Input } from './input.js';
 import { render, renderOverlay } from './render2d.js';
@@ -78,6 +78,9 @@ function place(el, left, top, w, h) {
 
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
+  // The view is always SCREEN.h tall; its width follows the window's shape (within VIEW_W), so the
+  // game fills the available area. Only extreme shapes get bars.
+  SCREEN.w = Math.round(Math.min(VIEW_W.max, Math.max(VIEW_W.min, (SCREEN.h * vw) / Math.max(vh, 1))));
   const scale = Math.min(vw / SCREEN.w, vh / SCREEN.h);
   const cssW = SCREEN.w * scale, cssH = SCREEN.h * scale;
   const left = (vw - cssW) / 2, top = (vh - cssH) / 2;
@@ -123,12 +126,17 @@ function watchFrameRate(rawDt) {
   winTime = winFrames = 0;
 }
 
+let failures = 0;          // consecutive frames that threw
+let lastError = '';
+
 function frame(now) {
+  requestAnimationFrame(frame);             // schedule first: an error can never stop the loop
   const rawDt = (now - last) / 1000;
   const dt = Math.max(0, Math.min(rawDt, 0.05)); // rAF time can precede `last` on the first frame
   last = now;
   if (dt > 0) fps += (1 / dt - fps) * 0.1;
-  if (!paused) {
+  if (paused) return;
+  try {
     watchFrameRate(rawDt);
     game.update(dt);
     if (r3d) {
@@ -137,9 +145,15 @@ function frame(now) {
       if (debug) { const s = r3d.stats(); extra = `q${r3d.quality} ${s.calls} calls ${s.triangles} tris`; }
       renderOverlay(ctx, game, debug, fps, extra);
     } else render(ctx, game, debug, fps);
+    failures = 0;
+  } catch (err) {
+    const msg = err && err.stack ? err.stack : String(err);
+    if (msg !== lastError) { console.error('Frame error:', err); lastError = msg; }
+    // A broken 3D renderer must not freeze the game: after 3 bad frames in a row, switch to 2D.
+    if (++failures >= 3 && r3d) { failures = 0; use2d('3D renderer failed: ' + (err && err.message ? err.message : err)); }
+  } finally {
     game.events.length = 0;
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

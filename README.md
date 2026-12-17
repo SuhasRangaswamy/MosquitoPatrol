@@ -7,12 +7,12 @@ A small arcade game. You fly a toy airplane around a cosy living room and shoot 
 ## How to play
 
 - **Move** the plane by dragging with the mouse, or with your finger on a touch screen. The plane flies 90 pixels above the pointer, so your finger never hides it.
-- **Shoot** automatically: the plane fires a bullet every 0.3 seconds, so you only have to aim by moving.
-- **Score:** each mosquito you shoot is worth 10 points.
+- **Shoot** automatically. The plane's gun fires a bullet every 0.3 seconds. Kill **5 mosquitoes in a row** (a mosquito that hits you or flies off the left edge breaks the run) and the plane switches to **homing missiles** for 8 seconds. Each missile locks onto the nearest mosquito ahead and explodes on contact, taking out every mosquito in the blast. A timer bar under the score counts down, then the gun comes back and you build the run again. The yellow blocks under the score show your run. So you only have to aim by moving.
+- **Score:** each mosquito you hit, with a bullet or a missile blast, is worth 10 points.
 - **Lives:** you have 3 lives (the hearts at the top right). A mosquito that touches the plane costs one life. Mosquitoes that fly past you are not penalised.
 - **Game over:** when the last life is gone you see your score and your best score. Click or tap to play again. The best score is saved on your device.
 - **Fullscreen:** click the button in the bottom-right corner, or press `F`.
-- **It gets harder:** mosquitoes appear faster and fly faster the longer you survive.
+- **It gets harder:** mosquitoes appear faster and fly faster the longer you survive, and they stop flying in a simple wave. New flight paths appear as the game goes on: sharp zigzags, loop-the-loops, stop-and-go darting, and mosquitoes that steer toward your plane.
 
 ![Game over screen with the final score and best score](docs/images/game-over.png)
 
@@ -28,10 +28,10 @@ A small arcade game. You fly a toy airplane around a cosy living room and shoot 
 You need Python (any recent version) to serve the files, because the game uses ES modules that browsers will not load from `file://`.
 
 ```powershell
-python -m http.server 8000 --directory web
+python web/serve.py
 ```
 
-Then open <http://localhost:8000> in Edge or Chrome.
+Then open <http://localhost:8000> in Edge or Chrome. The game fills the window: it keeps a fixed height and widens or narrows the room to match, so only very tall or very wide windows get bars. (`web/serve.py` is a tiny server that turns caching off, so edits show up on a normal reload. `python -m http.server 8000 --directory web` also works.)
 
 Optional URL settings:
 

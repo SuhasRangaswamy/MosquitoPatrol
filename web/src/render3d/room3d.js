@@ -240,19 +240,22 @@ export function createRoom() {
   const wallH = FLOOR_Y + TOP;                 // from the floor up to the ceiling
   const cy = (TOP - FLOOR_Y) / 2;              // world y of the wall centre
 
+  const wallTex = wallTexture();
   const back = new THREE.Mesh(new THREE.PlaneGeometry(W, wallH),
-    new THREE.MeshStandardMaterial({ map: wallTexture(), roughness: 0.95 }));
+    new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 }));
   back.position.set(W / 2, cy, -ROOM_DEPTH);
   back.receiveShadow = true;
   room.add(back);
 
   const sideMat = std('#dccda9');
+  const sides = [];                            // [mesh, which edge: -1 left, +1 right]
   for (const [x, ry] of [[0, Math.PI / 2], [W, -Math.PI / 2]]) {
     const side = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_DEPTH, wallH), sideMat);
     side.rotation.y = ry;
     side.position.set(x, cy, -ROOM_DEPTH / 2);
     side.receiveShadow = true;
     room.add(side);
+    sides.push([side, x === 0 ? -1 : 1, 0]);
   }
 
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, ROOM_DEPTH), std('#f3ead4'));
@@ -271,9 +274,9 @@ export function createRoom() {
 
   // Skirting along the three inside walls
   const skirt = std('#5c3a1a');
-  box(W, 8, 6, skirt, W / 2, FLOOR + 4, -ROOM_DEPTH + 3, room);
-  box(6, 8, ROOM_DEPTH, skirt, 3, FLOOR + 4, -ROOM_DEPTH / 2, room);
-  box(6, 8, ROOM_DEPTH, skirt, W - 3, FLOOR + 4, -ROOM_DEPTH / 2, room);
+  const skirtBack = box(W, 8, 6, skirt, W / 2, FLOOR + 4, -ROOM_DEPTH + 3, room);
+  sides.push([box(6, 8, ROOM_DEPTH, skirt, 3, FLOOR + 4, -ROOM_DEPTH / 2, room), -1, -3]);
+  sides.push([box(6, 8, ROOM_DEPTH, skirt, W - 3, FLOOR + 4, -ROOM_DEPTH / 2, room), 1, -3]);
 
   addRug(room);
   addWindow(room);
@@ -287,6 +290,18 @@ export function createRoom() {
     new THREE.MeshBasicMaterial({ map: shadeTexture(), transparent: true, depthWrite: false }));
   shade.position.set(W / 2, cy, -ROOM_DEPTH + 0.4);
   room.add(shade);
+
+  // Fit the room to a view `w` logical pixels wide (the decor stays at its design position).
+  // The box stretches sideways to the view edges; the room group is shifted to stay centred.
+  const stretch = [back, ceiling, floor, shade, skirtBack];
+  room.userData.setViewWidth = (w) => {
+    const k = w / W;
+    room.position.x = (w - W) / 2;
+    for (const m of stretch) m.scale.x = k;
+    wallTex.repeat.x = 10 * k;
+    floorTex.repeat.x = (W / 512) * k;
+    for (const [m, edge, inset] of sides) m.position.x = W / 2 + edge * (w / 2 + inset);
+  };
 
   return room;
 }

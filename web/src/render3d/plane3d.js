@@ -2,6 +2,7 @@
 // +x is forward; origin = hit-circle centre. Same contract a .glb replacement would follow.
 import * as THREE from 'three';
 import { PALETTE as C, toyMat } from './style.js';
+import { createMissileModel } from './missiles3d.js';
 
 // ---- helpers ----
 
@@ -138,6 +139,16 @@ export function createPlane() {
     add(model, new THREE.CylinderGeometry(3.6, 3.6, 3.2, 14).rotateX(Math.PI / 2), cream, 12, -24, z);
   }
 
+  // Missiles hanging under the lower wing on pylons; the one that was just fired is hidden while it reloads
+  const mounts = [-32, 32].map((z) => {
+    const m = createMissileModel();
+    m.position.set(8, -13, z);
+    m.scale.setScalar(0.85);
+    model.add(m);
+    strut(model, [8, -7, z], [8, -11, z], 0.9, black);                   // pylon
+    return m;
+  });
+
   // Propeller: spinner, two twisted blades with cream tips, blur disc
   const prop = new THREE.Group();
   prop.position.set(46, 0, 0);
@@ -176,6 +187,8 @@ export function createPlane() {
     scarf.rotation.z = 0.25 + Math.sin(time * 14) * 0.18;
     scarf.rotation.y = Math.sin(time * 11) * 0.2;
     if (playing) blades.rotation.x += dt * 50;
+    // the missile that has just left its pylon is hidden for a moment; wings alternate
+    mounts.forEach((m, i) => { m.visible = !(player.missilesFired > 0 && player.sinceLaunch < 0.5 && (player.missilesFired - 1) % 2 === i); });
   };
   return root;
 }

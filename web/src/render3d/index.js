@@ -1,11 +1,13 @@
 // 3D renderer. Same interface a 2D renderer would have: resize(), draw(), dispose().
 // Rejects if WebGL2 is unavailable, so the caller can fall back to 2D.
 import { createScene } from './scene.js';
+import { SCREEN } from '../config.js';
 import { createRoom } from './room3d.js';
 import { createPlane } from './plane3d.js';
 import { createMosquitoes } from './mosquito3d.js';
 import { createBullets } from './bullets3d.js';
 import { createEffects } from './effects3d.js';
+import { createMissiles } from './missiles3d.js';
 
 // Quality levels: 0 = full, 1 = no shadows, 2 = no shadows and pixel ratio 1.
 const QUALITY = [
@@ -21,17 +23,19 @@ export async function createRenderer3d(canvas, { onContextLost, onContextRestore
   const step = async (p) => { onProgress(p); await yieldToBrowser(); };
 
   await step(0.05);
-  const { renderer, scene, camera, sun } = createScene(canvas);
+  const { renderer, scene, camera, sun, setViewWidth } = createScene(canvas);
   await step(0.2);
-  scene.add(createRoom());
+  const room = createRoom();
+  scene.add(room);
   await step(0.5);
   const plane = createPlane();
   scene.add(plane);
   await step(0.65);
   const bullets = createBullets();
   const mosquitoes = createMosquitoes();
+  const missiles = createMissiles();
   const effects = createEffects(camera);
-  scene.add(bullets, mosquitoes, effects.object);
+  scene.add(bullets, missiles, mosquitoes, effects.object);
   await step(0.8);
 
   let size = { w: 1280, h: 720, dpr: 1 };
@@ -71,6 +75,8 @@ export async function createRenderer3d(canvas, { onContextLost, onContextRestore
 
     resize(cssW, cssH, dpr) {
       size = { w: cssW, h: cssH, dpr };
+      setViewWidth(SCREEN.w);                    // the view width follows the window (set in main.js)
+      room.userData.setViewWidth(SCREEN.w);
       renderer.setPixelRatio(Math.min(dpr, QUALITY[quality].maxDpr));
       renderer.setSize(cssW, cssH, false);
     },
@@ -80,10 +86,15 @@ export async function createRenderer3d(canvas, { onContextLost, onContextRestore
       for (const e of game.events) {
         effects.burst(e.type, e.x, e.y);
         if (e.type === 'hit') effects.shake(16, 0.4);
+        if (e.type === 'blast') { effects.shockwave(e.x, e.y, e.r); effects.shake(7, 0.25); }
+      }
+      for (const ms of game.missiles) {
+        if (ms.ignited) effects.smoke(ms.x - Math.cos(ms.a) * 18, ms.y - Math.sin(ms.a) * 18);
       }
       plane.userData.update(game.player, dt, game.playing);
       bullets.userData.update(game.bullets);
-      mosquitoes.userData.update(game.mosquitoes);
+      missiles.userData.update(game.missiles, dt);
+      mosquitoes.userData.update(game.mosquitoes, dt);
       effects.update(dt);
       renderer.render(scene, camera);
     },
