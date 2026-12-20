@@ -1,11 +1,13 @@
-# Publishes the browser game (the web/ folder) to GitHub Pages on every push to main.
+# Publishes the browser games to GitHub Pages on every push to main:
+#   web/   -> https://<user>.github.io/<repo>/      (2D game)
+#   web3d/ -> https://<user>.github.io/<repo>/3d/   (3D house game)
 # One-time setup in the repository: Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Deploy game to GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'web3d/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,12 +27,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/3d
+          cp -r web/. _site/
+          cp -r web3d/. _site/3d/
+          # dev-only files stay out of the site
+          rm -f _site/serve.py _site/3d/serve.py _site/PROPOSAL.md _site/3d/PROPOSAL.md _site/3d/README.md
+          rm -rf _site/3d/tools
       - name: Stamp the build so browsers fetch fresh scripts after each deploy
-        run: sed -i "s/var BUILD = '[^']*'/var BUILD = '${GITHUB_SHA::7}'/" web/index.html
-      - name: Keep dev-only files out of the site
-        run: rm -f web/serve.py
+        run: |
+          sed -i "s/var BUILD = '[^']*'/var BUILD = '${GITHUB_SHA::7}'/" _site/index.html _site/3d/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

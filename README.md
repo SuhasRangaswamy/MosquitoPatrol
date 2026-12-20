@@ -4,6 +4,8 @@ A small arcade game. You fly a toy airplane around a cosy living room and shoot 
 
 **[Play it in your browser](https://suhasrangaswamy.github.io/MosquitoPatrol/)** (Edge or Chrome, no install).
 
+**[Try the 3D version](https://suhasrangaswamy.github.io/MosquitoPatrol/3d/)**: fly a toy biplane through a two-storey house, with keyboard, gamepad or phone-tilt controls (work in progress; see `web3d/`).
+
 ![Gameplay: a red toy biplane shooting mosquitoes in a 3D living room](docs/images/gameplay.png)
 
 ## How to play
