@@ -74,7 +74,7 @@ html, body {
 .seg { display: flex; flex: 1; gap: 8px; }
 #menu .seg button { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; }
 #menu .seg button.on, #menu .card.on { background: #d94b4b; border-color: #d94b4b; }
-#scheme-cards { display: flex; gap: 10px; width: 100%; }
+#scheme-cards, #mode-cards { display: flex; gap: 10px; width: 100%; }
 #menu .card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px; font-size: 16px; font-weight: 400; }
 #menu .card b { font-size: 18px; }
 #menu .card span { font-size: 13px; opacity: 0.9; line-height: 1.35; }
@@ -103,6 +103,12 @@ html, body {
 }
 #slider-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(242,193,78,0.75); pointer-events: none; }
 #slider span { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font: 600 11px "Segoe UI", system-ui, sans-serif; color: #fff; letter-spacing: 0.08em; pointer-events: none; }
+#rudder {
+  position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); width: 220px; height: 44px; border-radius: 22px;
+  background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.5); touch-action: none;
+}
+#rudder-knob { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(255,255,255,0.55); border: 2px solid #fff; pointer-events: none; }
+#rudder span { position: absolute; left: 0; right: 0; top: -17px; text-align: center; font: 600 11px "Segoe UI", system-ui, sans-serif; color: #fff; letter-spacing: 0.08em; text-shadow: 0 1px 3px #000; pointer-events: none; }
 #touch-buttons { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
 #touch-buttons button {
   font: 600 14px "Segoe UI", system-ui, sans-serif; padding: 9px 14px; border-radius: 10px; color: #fff; cursor: pointer;

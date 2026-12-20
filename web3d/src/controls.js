@@ -1,5 +1,11 @@
 // Input -> flight controls { pitch, roll, yaw, steer, liftOff, throttle, autoLevel }.
 //
+// Two flight modes (settings.flightMode), each usable with every scheme below:
+//  - beginner: assisted. Roll is limited to 90 degrees and wings level themselves, pitch is free, the
+//    rudder is automatic (the autopilot coordinates turns). On the ground you steer.
+//  - advanced: no assistance. Roll, pitch and yaw are three separate controls, no limits, no
+//    self-levelling: loops, rolls and inverted flight are all possible.
+//
 // Three control schemes (settings.scheme), all of which also accept the keys:
 //  - keyboard: mouse-aim. Mouse movement turns an aim direction in the world; an autopilot banks and
 //    pulls the plane toward it. Arrow keys / A, D fly directly (and hand the aim back to the mouse
@@ -24,7 +30,7 @@ const KEYS = {
 };
 
 const DEG = Math.PI / 180;
-const STICK_CLIMB = 50 * DEG;     // climb / dive angle at full stick deflection
+const STICK_CLIMB = AIM.maxPitch;  // beginner stick: climb / dive angle at full deflection
 const UP = new THREE.Vector3(0, 1, 0);
 const tmpQ = new THREE.Quaternion();
 const local = new THREE.Vector3();
@@ -42,6 +48,7 @@ export class Controls {
     this.enabled = false;
     this.inputs = { motion: null, pad: null, touch: null };   // set by main.js
     this.analogIn = { pitch: 0, roll: 0, yaw: 0, throttleRate: 0 };
+    this.mouseStick = { x: 0, y: 0 };   // advanced mode: the mouse is a spring-loaded stick
     this.out = { pitch: 0, roll: 0, yaw: 0, steer: 0, liftOff: false, throttle: this.throttle, autoLevel: false };
 
     window.addEventListener('keydown', (e) => {
@@ -53,6 +60,13 @@ export class Controls {
     window.addEventListener('blur', () => this.down.clear());
     target.addEventListener('mousemove', (e) => {
       if (!this.enabled || settings.scheme !== 'keyboard') return;
+      if (settings.flightMode === 'advanced') {
+        const k = 0.0035 * settings.mouseSens;     // full stick after about 280 px of movement
+        const m = this.mouseStick;
+        m.x = clamp(m.x + e.movementX * k);
+        m.y = clamp(m.y + e.movementY * k * (settings.pullBack ? 1 : -1));   // mouse down = pull back = nose up
+        return;
+      }
       const k = AIM.sensitivity * settings.mouseSens;
       this.aimYaw -= e.movementX * k;
       this.aimPitch = Math.max(-AIM.maxPitch, Math.min(AIM.maxPitch, this.aimPitch - e.movementY * k));
@@ -88,12 +102,14 @@ export class Controls {
     const a = this.analogIn;
     a.pitch = a.roll = a.yaw = a.throttleRate = 0;
     const { motion, pad, touch } = this.inputs;
+    if (touch) a.yaw = touch.yaw;                          // rudder slider (advanced mode only shows it)
+    if (pad) a.yaw += pad.yaw;
     if (s === 'joystick') {
       const pick = (u, v) => (Math.abs(u) >= Math.abs(v) ? u : v);
       const sign = settings.pullBack ? 1 : -1;               // stick down = nose up when pulling back
       a.roll = pick(touch ? touch.x : 0, pad ? pad.x : 0);
       a.pitch = sign * pick(touch ? touch.y : 0, pad ? pad.y : 0);
-      if (pad) { a.yaw = pad.yaw; a.throttleRate = pad.throttleRate; }
+      if (pad) a.throttleRate = pad.throttleRate;
     } else if (s === 'motion' && motion) {
       const m = motion.read(settings.tiltSens);
       a.pitch = (settings.pullBack ? 1 : -1) * m.pitch;
@@ -127,7 +143,10 @@ export class Controls {
   update(dt, flight) {
     const o = this.out;
     const a = this.readAnalog();
-    if (a) this.mouseActive = false;                         // the mouse only aims in the keyboard scheme
+    const advanced = settings.flightMode === 'advanced';
+    if (a || advanced) this.mouseActive = false;             // the mouse only aims in beginner mode, keyboard scheme
+    const decay = Math.exp(-3 * dt);                          // the mouse stick springs back to centre
+    this.mouseStick.x *= decay; this.mouseStick.y *= decay;
     const rate = this.axis('throttleDown', 'throttleUp') + (a ? a.throttleRate : 0);
     this.throttle = Math.max(0, Math.min(1, this.throttle + clamp(rate) * FLIGHT.throttleRate * dt));
     o.throttle = this.throttle;
@@ -135,6 +154,7 @@ export class Controls {
     const kPitch = this.axis('pitchDown', 'pitchUp') * (settings.pullBack ? -1 : 1);
     const kRoll = this.axis('rollLeft', 'rollRight');
     const kYaw = this.axis('yawLeft', 'yawRight');
+    if (advanced) return this.updateAdvanced(flight, kPitch, kRoll, kYaw, a);
     if (flight.onGround) return this.updateGround(flight, kPitch, kRoll, kYaw, a);
     o.steer = 0; o.liftOff = false;
     const keysSteer = kPitch !== 0 || kRoll !== 0;
@@ -144,9 +164,12 @@ export class Controls {
       // Direct keyboard flight: the keys are the stick, wings level themselves when roll is released.
       this.aimAlong(flight.forward);
       this.updateAimDir();
-      o.pitch = clamp(kPitch + (a ? a.pitch : 0)); o.roll = clamp(kRoll + (a ? a.roll : 0));
-      o.yaw = clamp(kYaw + (a ? a.yaw : 0));
-      o.autoLevel = kRoll === 0 && !(a && Math.abs(a.roll) > 0.04);
+      let roll = clamp(kRoll + (a ? a.roll : 0));
+      const bank = flight.bank;                              // beginner: never roll past 90 degrees
+      if ((bank >= AIM.maxBank && roll > 0) || (bank <= -AIM.maxBank && roll < 0)) roll = 0;
+      o.pitch = clamp(kPitch + (a ? a.pitch : 0)); o.roll = roll;
+      o.yaw = 0;                                             // rudder is automatic
+      o.autoLevel = roll === 0 && !(a && Math.abs(a.roll) > 0.04);
       return o;
     }
 
@@ -154,7 +177,6 @@ export class Controls {
       // Stick attitude command: left/right holds a bank angle (the bank turns the plane), forward/back
       // holds a climb angle. Aim follows the nose so a switch back to the mouse is smooth.
       this.autopilot(flight, { headingErr: null, bank: a.roll * AIM.maxBank, climb: a.pitch * STICK_CLIMB });
-      o.yaw = kYaw || (o.yaw + a.yaw * 0.6);
       this.aimAlong(flight.forward);
       this.updateAimDir();
       return o;
@@ -169,7 +191,29 @@ export class Controls {
       bank: Math.max(-AIM.maxBank, Math.min(AIM.maxBank, -headingErr * AIM.bankGain)),
       climb: this.aimPitch,
     });
-    if (kYaw) o.yaw = kYaw;
+    return o;
+  }
+
+  // Advanced mode: the controls are the control surfaces. Roll, pitch and yaw rates come straight from the
+  // keys, stick, tilt and mouse (a spring-loaded stick); nothing levels the wings or limits the angles.
+  // On the ground the same inputs steer (roll or yaw) and pulling back lifts the nose to take off.
+  updateAdvanced(flight, kPitch, kRoll, kYaw, a) {
+    const o = this.out;
+    const m = this.mouseStick;
+    const roll = clamp(kRoll + (a ? a.roll : 0) + m.x);
+    const pitch = clamp(kPitch + (a ? a.pitch : 0) + m.y);
+    const yaw = clamp(kYaw + (a ? a.yaw : 0));
+    o.autoLevel = false;
+    if (flight.onGround) {
+      o.pitch = o.roll = o.yaw = 0;
+      o.steer = clamp(roll + yaw);
+      o.liftOff = pitch > 0.35;
+    } else {
+      o.steer = 0; o.liftOff = false;
+      o.pitch = pitch; o.roll = roll; o.yaw = yaw;
+    }
+    this.aimAlong(flight.forward);                            // so switching to beginner mode is smooth
+    this.updateAimDir();
     return o;
   }
 

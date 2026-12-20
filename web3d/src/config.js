@@ -56,8 +56,10 @@ export const IMPACT = {
 // Mouse-aim autopilot: the plane flies toward where the player points.
 export const AIM = {
   sensitivity: 0.0022,      // radians of aim per pixel of mouse movement
-  maxPitch: 75 * DEG,
-  maxBank: 70 * DEG,        // the autopilot never banks more than this
+  // Beginner mode limits: roll is capped at 90 degrees (wings straight up and down, never inverted),
+  // pitch goes almost straight up or down. Advanced mode has no limits at all.
+  maxPitch: 85 * DEG,
+  maxBank: 90 * DEG,        // the assisted controls never bank more than this
   bankGain: 1.6,            // desired bank per radian of heading error
   rollGain: 3.0,            // roll stick per radian of bank error
   turnGain: 4.0,            // wanted turn rate (rad/s) per radian of heading error

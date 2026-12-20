@@ -8,9 +8,11 @@ const touchOnly = typeof matchMedia === 'function' && matchMedia('(pointer: coar
 
 export const SCHEMES = ['keyboard', 'joystick', 'motion'];
 export const VIEWS = ['chase', 'fpv'];
+export const MODES = ['beginner', 'advanced'];
 
 const DEFAULTS = {
   scheme: touchOnly ? 'joystick' : 'keyboard',
+  flightMode: 'beginner',   // beginner (assisted: 90 degree roll limit, auto yaw) | advanced (roll, pitch, yaw all manual)
   view: 'chase',            // chase (behind the plane) | fpv (from the cockpit)
   pullBack: true,           // pull back (down arrow / stick down) = nose up, like a real flight stick
   mouseSens: 1,             // multiplier for mouse-aim
@@ -25,6 +27,7 @@ function load() {
     for (const k of Object.keys(DEFAULTS)) if (typeof raw[k] === typeof DEFAULTS[k]) out[k] = raw[k];
     if (!SCHEMES.includes(out.scheme)) delete out.scheme;
     if (!VIEWS.includes(out.view)) delete out.view;
+    if (!MODES.includes(out.flightMode)) delete out.flightMode;
     return out;
   } catch { return {}; }   // storage blocked or corrupt: use the defaults
 }

@@ -2,30 +2,63 @@
 // the Settings and Controls pages are filled in here so they stay in step with settings.js.
 import { settings, set, onSettingsChange } from './settings.js';
 
+const MODE_INFO = {
+  beginner: {
+    title: 'Beginner',
+    blurb: 'Assisted. Roll is limited to 90°, pitch is free, and the rudder is automatic. You steer on the ground. The wings level themselves when you let go.',
+  },
+  advanced: {
+    title: 'Advanced',
+    blurb: 'Full control of roll, pitch and yaw, each on its own, with no limits and no self-levelling. Loops, barrel rolls and inverted flight are possible.',
+  },
+};
+
 const $ = (id) => document.getElementById(id);
 
 const SCHEME_INFO = {
   keyboard: {
     title: 'Keyboard & mouse',
-    blurb: 'Move the mouse to steer: the plane flies toward the circle. Keys for throttle and direct control.',
-    keys: [['Mouse', 'steer (the plane flies toward the circle)'], ['W / S', 'throttle up / down'],
-      ['A / D or ← / →', 'roll'], ['↓ / ↑', 'nose up / nose down (flight-stick style)'], ['Q / E', 'rudder'],
-      ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
+    blurb: {
+      beginner: 'Move the mouse to steer: the plane flies toward the circle. Keys for throttle and direct control.',
+      advanced: 'Keys for roll, pitch and yaw. The mouse is a spring-loaded stick for roll and pitch.',
+    },
+    keys: {
+      beginner: [['Mouse', 'steer (the plane flies toward the circle); on the ground it steers the wheels'], ['W / S', 'throttle up / down'],
+        ['A / D or ← / →', 'roll (and steer on the ground)'], ['↓ / ↑', 'nose up / nose down (flight-stick style)'],
+        ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause'], ['Rudder', 'automatic']],
+      advanced: [['A / D or ← / →', 'roll left / right (and steer on the ground)'], ['↓ / ↑', 'pitch: ↓ pulls the nose up'],
+        ['Q / E', 'yaw (rudder) left / right (and steer on the ground)'], ['W / S', 'throttle up / down'],
+        ['Mouse', 'roll (left / right) and pitch (down = pull back), springs back to centre'],
+        ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
+    },
   },
   joystick: {
     title: 'Joystick',
-    blurb: 'A gamepad, or the on-screen joystick (drag it with a finger or the mouse). The stick banks and climbs the plane; let go and it flies level.',
-    keys: [['Left stick', 'bank (left / right) and climb (pull back) or dive (push forward)'],
-      ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['LB / RB', 'rudder'], ['Y / △', 'change view'],
-      ['Back / Select', 'back to the floor'], ['Start', 'pause'],
-      ['On screen', 'joystick on the left, throttle slider on the right']],
+    blurb: {
+      beginner: 'A gamepad, or the on-screen joystick. The stick banks and climbs the plane; let go and it flies level.',
+      advanced: 'A gamepad, or the on-screen stick and rudder slider. The stick moves roll and pitch directly; nothing levels the plane.',
+    },
+    keys: {
+      beginner: [['Left stick', 'bank (left / right) and climb (pull back) or dive (push forward)'],
+        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'joystick on the left, throttle slider on the right'], ['Rudder', 'automatic']],
+      advanced: [['Left stick', 'roll (left / right) and pitch (pull back = nose up)'], ['LB / RB', 'yaw (rudder)'],
+        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'stick on the left, throttle on the right, rudder slider at the bottom']],
+    },
   },
   motion: {
     title: 'Phone motion',
-    blurb: 'Hold your phone in landscape like a steering wheel. Tilt left / right to bank, tilt the top edge toward you to climb. The throttle is the slider on the right.',
-    keys: [['Tilt left / right', 'bank and turn'], ['Top edge toward you', 'nose up'], ['Top edge away', 'nose down'],
-      ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'],
-      ['Keys', 'still work (W / S throttle, arrows)']],
+    blurb: {
+      beginner: 'Hold your phone in landscape like a steering wheel. Tilt left / right to bank, tilt the top edge toward you to climb. Throttle is the slider.',
+      advanced: 'Tilt for roll and pitch, rudder slider for yaw, throttle slider. Nothing levels the plane.',
+    },
+    keys: {
+      beginner: [['Tilt left / right', 'bank and turn'], ['Top edge toward you', 'nose up'], ['Top edge away', 'nose down'],
+        ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'], ['Rudder', 'automatic']],
+      advanced: [['Tilt left / right', 'roll'], ['Top edge toward you / away', 'pitch up / down'], ['Rudder slider', 'yaw'],
+        ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
+    },
   },
 };
 
@@ -96,6 +129,16 @@ export class Menu {
 
   // ---- Controls page ----
   buildControls() {
+    const modes = $('mode-cards');
+    for (const key of Object.keys(MODE_INFO)) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card';
+      card.dataset.mode = key;
+      card.innerHTML = `<b>${MODE_INFO[key].title}</b><span>${MODE_INFO[key].blurb}</span>`;
+      card.addEventListener('click', () => set('flightMode', key));
+      modes.appendChild(card);
+    }
     const box = $('scheme-cards');
     for (const key of Object.keys(SCHEME_INFO)) {
       const info = SCHEME_INFO[key];
@@ -103,7 +146,7 @@ export class Menu {
       card.type = 'button';
       card.className = 'card';
       card.dataset.scheme = key;
-      card.innerHTML = `<b>${info.title}</b><span>${info.blurb}</span>`;
+      card.innerHTML = `<b>${info.title}</b><span></span>`;
       card.addEventListener('click', () => {
         set('scheme', key);
         if (key === 'motion') this.hooks.motion.enable();     // a click is needed for the iOS permission prompt
@@ -120,8 +163,10 @@ export class Menu {
     $('set-mouse').value = settings.mouseSens;
     $('set-tilt').value = settings.tiltSens;
     for (const c of document.querySelectorAll('#scheme-cards .card')) c.classList.toggle('on', c.dataset.scheme === settings.scheme);
+    for (const c of document.querySelectorAll('#mode-cards .card')) c.classList.toggle('on', c.dataset.mode === settings.flightMode);
+    for (const c of document.querySelectorAll('#scheme-cards .card')) c.querySelector('span').textContent = SCHEME_INFO[c.dataset.scheme].blurb[settings.flightMode];
     const info = SCHEME_INFO[settings.scheme];
-    $('scheme-keys').innerHTML = `<h3>${info.title}</h3>` + info.keys.map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('');
+    $('scheme-keys').innerHTML = `<h3>${info.title} · ${MODE_INFO[settings.flightMode].title}</h3>` + info.keys[settings.flightMode].map(([k, d]) => `<div><kbd>${k}</kbd><span>${d}</span></div>`).join('');
     this.syncStatus();
   }
 

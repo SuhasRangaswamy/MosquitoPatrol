@@ -236,9 +236,16 @@ const touch = new TouchUI({
 controls.inputs = { motion, pad, touch };
 
 const HELP = {
-  keyboard: '<b>Mouse</b> steer &nbsp; <b>W / S</b> throttle &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> nose up / down &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>H</b> hide &nbsp; <b>Esc</b> pause',
-  joystick: '<b>Left stick</b> bank and climb &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> or View button: view &nbsp; <b>Start</b> pause',
-  motion: '<b>Tilt the phone</b> to steer &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> sets the neutral pose &nbsp; <b>View</b> button: change view',
+  beginner: {
+    keyboard: '<b>Mouse</b> steer &nbsp; <b>W / S</b> throttle &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> nose up / down &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>H</b> hide &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> bank and climb &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> or View button: view &nbsp; <b>Start</b> pause',
+    motion: '<b>Tilt the phone</b> to steer &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> sets the neutral pose &nbsp; <b>View</b> button: change view',
+  },
+  advanced: {
+    keyboard: '<b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> pitch &nbsp; <b>Q / E</b> yaw &nbsp; <b>W / S</b> throttle &nbsp; <b>Mouse</b> roll + pitch &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> roll + pitch &nbsp; <b>LB / RB</b> or rudder slider: yaw &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> view &nbsp; <b>Start</b> pause',
+    motion: '<b>Tilt the phone</b> roll + pitch &nbsp; <b>Rudder slider</b> yaw &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> neutral pose',
+  },
 };
 
 function setMode(mode) {
@@ -249,9 +256,9 @@ function setMode(mode) {
 
 // Scheme-dependent bits: on-screen controls and the help line.
 function applyScheme() {
-  touch.show(S.mode === 'menu' ? 'keyboard' : settings.scheme);
+  touch.show(S.mode === 'menu' ? 'keyboard' : settings.scheme, settings.flightMode);
   document.getElementById('hud').classList.toggle('hidden', S.mode === 'menu');
-  hud.setHelp(HELP[settings.scheme], settings.showHelp && S.mode !== 'menu');
+  hud.setHelp(HELP[settings.flightMode][settings.scheme], settings.showHelp && S.mode !== 'menu');
 }
 
 async function start() {
@@ -275,6 +282,7 @@ function pause() {
 
 onSettingsChange((key) => {
   if (key === 'view') applyView();
+  if (key === 'flightMode') { controls.mouseStick.x = controls.mouseStick.y = 0; controls.aimAlong(flight.forward); }
   if (key === 'scheme') { controls.mouseActive = settings.scheme === 'keyboard'; if (settings.scheme === 'keyboard') controls.aimAlong(flight.forward); }
   applyScheme();
 });
@@ -372,7 +380,7 @@ function frame(now) {
     debugView.update(renderPos);
     const info = renderer.info.render;
     const p = flight.position;
-    hud.debug(`${flight.onGround ? 'ON GROUND' : 'flying'}  landings ${S.landings}  ${settings.scheme}/${settings.view}\n${fps.toFixed(0)} fps  ${info.calls} calls  ${info.triangles} tris\n` +
+    hud.debug(`${flight.onGround ? 'ON GROUND' : 'flying'}  landings ${S.landings}  ${settings.flightMode}/${settings.scheme}/${settings.view}\n${fps.toFixed(0)} fps  ${info.calls} calls  ${info.triangles} tris\n` +
       `pos ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}  speed ${flight.speed.toFixed(2)}\n` +
       `bank ${(flight.bank * 180 / Math.PI).toFixed(0)}°  bumps ${S.bumps}  camera arm cut ${(chase.blocked * 100).toFixed(0)}%`);
   }

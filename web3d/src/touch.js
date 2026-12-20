@@ -10,10 +10,13 @@ export class TouchUI {
     this.slider = $('slider');
     this.fill = $('slider-fill');
     this.x = 0; this.y = 0;            // stick, -1..1, y + is down
+    this.yaw = 0;                      // rudder slider, -1..1, springs back to 0
+    this.rudderEl = $('rudder');
     this.calBtn = $('btn-cal');
 
     this.bindStick();
     this.bindSlider(onThrottle);
+    this.bindRudder();
     $('btn-view').addEventListener('click', onView);
     $('btn-reset').addEventListener('click', onReset);
     $('btn-pause').addEventListener('click', onPause);
@@ -21,7 +24,10 @@ export class TouchUI {
   }
 
   // scheme: 'joystick' shows the stick, 'motion' shows the Calibrate button instead; keyboard hides it all.
-  show(scheme) {
+  // The rudder slider only appears in advanced mode (beginner mode steers the rudder itself).
+  show(scheme, mode) {
+    this.rudderEl.classList.toggle('hidden', scheme === 'keyboard' || mode !== 'advanced');
+    if (mode !== 'advanced') this.setYaw(0);
     this.root.classList.toggle('hidden', scheme === 'keyboard');
     this.stickEl.classList.toggle('hidden', scheme !== 'joystick');
     this.calBtn.classList.toggle('hidden', scheme !== 'motion');
@@ -71,6 +77,28 @@ export class TouchUI {
     const end = (e) => { if (this.sliding === e.pointerId) this.sliding = null; };
     this.slider.addEventListener('pointerup', end);
     this.slider.addEventListener('pointercancel', end);
+  }
+
+  setYaw(v) {
+    this.yaw = v;
+    document.getElementById('rudder-knob').style.transform = `translateX(${v * 92}px)`;
+  }
+
+  bindRudder() {
+    const move = (e) => {
+      const r = this.rudderEl.getBoundingClientRect();
+      this.setYaw(Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.2)));
+    };
+    this.rudderEl.addEventListener('pointerdown', (e) => {
+      this.rudderEl.setPointerCapture(e.pointerId);
+      this.rudding = e.pointerId;
+      move(e);
+      e.preventDefault();
+    });
+    this.rudderEl.addEventListener('pointermove', (e) => { if (this.rudding === e.pointerId) move(e); });
+    const end = (e) => { if (this.rudding === e.pointerId) { this.rudding = null; this.setYaw(0); } };
+    this.rudderEl.addEventListener('pointerup', end);
+    this.rudderEl.addEventListener('pointercancel', end);
   }
 
   setThrottle(t) { this.fill.style.height = `${Math.round(t * 100)}%`; }

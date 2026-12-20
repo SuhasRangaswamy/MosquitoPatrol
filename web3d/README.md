@@ -26,6 +26,13 @@ The game opens on a title screen with the plane parked on the living-room floor:
 
 Take-off: the plane starts at rest. Add throttle (W, the slider, or the right trigger), and once it is rolling faster than 1.6 m/s pull up.
 
+## Flight modes
+
+Pick one on the Controls page (it works with every control type below; you can switch while paused).
+
+- **Beginner** (default): assisted. Roll is limited to 90° (wings straight up and down, never inverted) and the wings level themselves when you let go. Pitch is free up to almost vertical. The rudder is automatic: banking turns the plane and the autopilot coordinates it, so there is no yaw control. On the ground (or after landing) you steer with the mouse, A / D or the stick.
+- **Advanced**: full manual control of roll, pitch and yaw as three separate controls. No limits, no self-levelling, no assistance: you can loop, barrel-roll and fly inverted, and the plane keeps whatever attitude you leave it in. Yaw is Q / E, LB / RB or the on-screen rudder slider. The mouse becomes a spring-loaded stick (left / right roll, down pulls the nose up). On the ground, roll and yaw steer, and pulling back takes off.
+
 ## Controls
 
 **V** (or the View button, or Y on a gamepad) switches between the chase camera and the first-person cockpit view. R (or Reset, or Back) parks the plane on the floor again. F is fullscreen.
@@ -65,7 +72,7 @@ Hitting furniture slowly bounces the plane off; hitting anything at 2.2 m/s or m
 | `src/main.js` | Boot, 120 Hz fixed-step loop with interpolation, start / pause, crash and respawn |
 | `src/config.js` | Every tuning number (flight, mouse-aim, camera, impacts, landing, house size) |
 | `src/flight/arcade.js` | Stage 1 arcade flight model |
-| `src/controls.js` | Keyboard / joystick / motion → pitch, roll, yaw, throttle (mouse-aim and stick autopilots) |
+| `src/controls.js` | Keyboard / joystick / motion, in beginner (autopilot, limits) or advanced (direct) mode → pitch, roll, yaw, throttle |
 | `src/menu.js`, `src/settings.js` | Start / pause menu with Settings and Controls pages; saved settings |
 | `src/motion.js`, `src/gamepad.js`, `src/touch.js` | Phone tilt sensor, gamepad, on-screen stick and slider |
 | `src/camera.js` | Chase camera that never goes through walls (the first-person view is in `main.js`) |
