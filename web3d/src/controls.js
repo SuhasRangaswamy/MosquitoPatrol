@@ -174,7 +174,8 @@ export class Controls {
       this.throttle = Math.max(0, Math.min(1, this.throttle + clamp(rate) * FLIGHT.throttleRate * dt));
     } else {
       // Beginner: constant speed. Parked until take-off is pressed; then cruise speed all the way.
-      this.throttle = flight.onGround ? (this.taking ? BEGINNER.cruise : 0) : BEGINNER.cruise;
+      const cruise = (BEGINNER.speed - FLIGHT.minSpeed) / (FLIGHT.maxSpeed - FLIGHT.minSpeed);   // throttle that gives BEGINNER.speed
+      this.throttle = flight.onGround ? (this.taking ? BEGINNER.takeoffThrottle : 0) : cruise;
       if (!flight.onGround && this.taking) { this.taking = false; this.boost = BEGINNER.climbTime; }
       if (flight.onGround) this.boost = 0;
       else this.boost = Math.max(0, this.boost - dt);
