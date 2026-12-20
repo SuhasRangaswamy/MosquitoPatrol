@@ -39,17 +39,19 @@ export class Hud {
     el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px)`;
   }
 
-  update({ speed, throttle, stalled, score, best, target, ground, camera, aimPoint, nosePoint, showMarkers, mouseAim }) {
+  update({ speed, throttle, stalled, taking, assist, score, best, target, ground, camera, aimPoint, nosePoint, showMarkers, mouseAim }) {
     this.set('speed', this.speed, speed.toFixed(1));
     this.set('throttle', this.throttle, Math.round(throttle * 100), (el, v) => { el.style.width = `${v}%`; });
     // One status line: stall warning in the air; landing help on the ground.
     const status = stalled ? 'STALL'
+      : ground && taking ? 'TAKING OFF\u2026'
+      : ground && assist ? 'ON THE GROUND \u00b7 press TAKE OFF'
       : ground === 'slow' ? 'ON THE GROUND \u00b7 add throttle to roll, then pull up to take off'
       : ground === 'ready' ? 'ON THE GROUND \u00b7 pull up to take off' : '';
     this.set('stall', this.stall, status, (el, v) => {
       el.textContent = v;
       el.classList.toggle('on', v !== '');
-      el.classList.toggle('ground', v.startsWith('ON THE GROUND'));
+      el.classList.toggle('ground', v.startsWith('ON THE GROUND') || v.startsWith('TAKING'));
     });
     this.set('score', this.score, String(score));
     this.set('best', this.best, String(best));
@@ -76,7 +78,7 @@ export class Hud {
     this.targetEl.classList.remove('hidden');
     this.targetEl.classList.toggle('on-screen', onScreen);
     if (!onScreen) {
-      const k = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.82, 1e-4);   // pull to the edge of the screen
+      const k = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.72, 1e-4);   // pull to the edge of the screen
       x = (x / k); y = (y / k);
       this.targetArrow.style.transform = `rotate(${Math.atan2(-y, x)}rad)`;
     }

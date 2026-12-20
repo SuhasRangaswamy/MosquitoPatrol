@@ -32,7 +32,7 @@
 <div id="hud">
   <div id="hud-flight">
     <div class="hud-row"><span class="hud-label">SPEED</span><span id="hud-speed">0.0</span> m/s</div>
-    <div class="hud-row"><span class="hud-label">THROTTLE</span><span class="bar"><span id="hud-throttle"></span></span></div>
+    <div class="hud-row" id="hud-throttle-row"><span class="hud-label">THROTTLE</span><span class="bar"><span id="hud-throttle"></span></span></div>
     <div class="hud-row" id="hud-stall">STALL</div>
   </div>
   <div id="hud-right">
@@ -49,6 +49,7 @@
 
 <div id="touch" class="hidden">
   <div id="stick"><div id="stick-knob"></div></div>
+  <button id="btn-takeoff" type="button" class="hidden">TAKE OFF</button>
   <button id="btn-fire" type="button" aria-label="Fire">FIRE</button>
   <div id="rudder" class="hidden" title="Rudder (yaw)"><div id="rudder-knob"></div><span>RUDDER</span></div>
   <div id="slider" title="Throttle"><div id="slider-fill"></div><span>THR</span></div>

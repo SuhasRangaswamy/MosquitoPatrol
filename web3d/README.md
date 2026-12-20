@@ -24,13 +24,15 @@ The game opens on a title screen with the plane parked on the living-room floor:
 - **Settings:** camera (behind the plane or first person), pitch direction (pull back = nose up), mouse and phone-tilt sensitivity, and the help line. Saved in the browser (`localStorage`).
 - **Controls:** pick how you fly. The choice is saved; a touch-only device defaults to Joystick.
 
-Take-off: the plane starts at rest. Add throttle (W, the slider, or the right trigger), and once it is rolling faster than 1.6 m/s pull up.
+Take-off: the plane starts at rest. In Beginner mode press TAKE OFF. In Advanced mode add throttle (W, the slider, or the right trigger), and once it is rolling faster than 1.6 m/s pull up.
+
+On a phone, hold it in landscape: the screen shows only a one-line speed readout, the score, a slim button row and the controls in the corners; the key-hint line is hidden.
 
 ## Flight modes
 
 Pick one on the Controls page (it works with every control type below; you can switch while paused).
 
-- **Beginner** (default): assisted. Roll is limited to 90° (wings straight up and down, never inverted) and the wings level themselves when you let go. Pitch is free up to almost vertical. The rudder is automatic: banking turns the plane and the autopilot coordinates it, so there is no yaw control. On the ground (or after landing) you steer with the mouse, A / D or the stick.
+- **Beginner** (default): assisted. **One button takes off** (TAKE OFF on screen, **T** on the keyboard, **B** on a gamepad): the plane rolls, lifts off and climbs out by itself. It flies at **one constant speed** (there is no throttle) and **never stalls**; after landing it stops and waits for the next take-off. Roll is limited to 90° (wings straight up and down, never inverted) and the wings level themselves when you let go. Pitch is free up to almost vertical. The rudder is automatic: banking turns the plane and the autopilot coordinates it, so there is no yaw control. On the ground (or after landing) you steer with the mouse, A / D or the stick.
 - **Advanced**: full manual control of roll, pitch and yaw as three separate controls. No limits, no self-levelling, no assistance: you can loop, barrel-roll and fly inverted, and the plane keeps whatever attitude you leave it in. Yaw is Q / E, LB / RB or the on-screen rudder slider. The mouse becomes a spring-loaded stick (left / right roll, down pulls the nose up). On the ground, roll and yaw steer, and pulling back takes off.
 
 ## Controls

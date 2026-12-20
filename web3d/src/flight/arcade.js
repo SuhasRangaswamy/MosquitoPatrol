@@ -4,6 +4,8 @@
 //   reset(position, orientation)   step(dt, controls)   state fields read by everyone else.
 // controls = { pitch, roll, yaw } in -1..1 (pitch +1 nose up, roll +1 right wing down,
 // yaw +1 nose right) and throttle in 0..1. On the ground also steer (-1..1, +1 right) and liftOff.
+// assist = true (beginner mode): the speed stays at the throttle's setting (no loss in climbs) and the
+// plane never stalls.
 //
 // Two modes: flying (step) and on the ground (stepGround). The game decides when the plane lands
 // (land) because only it knows the house; stepGround decides when it takes off.
@@ -118,7 +120,7 @@ export class ArcadeFlight {
     if (c.autoLevel) roll += -Math.sign(bank) * Math.min(Math.abs(bank) * 3, 1) * F.autoLevel;
 
     // Stall: below stall speed the nose drops toward the ground (in world terms).
-    this.stalled = this.speed < F.stallSpeed;
+    this.stalled = !c.assist && this.speed < F.stallSpeed;
     if (this.stalled) {
       const drop = (F.stallSpeed - this.speed) * F.stallDrop * dt;
       // rotate the nose toward straight down about the world axis perpendicular to forward and down
@@ -139,7 +141,7 @@ export class ArcadeFlight {
     // Speed: ease toward the throttle's target; climbing costs speed, diving gives it back.
     const target = F.minSpeed + (F.maxSpeed - F.minSpeed) * c.throttle;
     this.speed += (target - this.speed) * Math.min(1, F.speedEase * dt);
-    this.speed -= F.gravity * F.climbCost * this.forward.y * dt;
+    if (!c.assist) this.speed -= F.gravity * F.climbCost * this.forward.y * dt;
     this.speed = Math.max(0.2, Math.min(F.maxSpeed * 1.6, this.speed));
 
     // Velocity follows the nose with a little lag (drift in sharp turns); a stall also sinks.

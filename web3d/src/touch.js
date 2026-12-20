@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 
 export class TouchUI {
-  constructor({ onThrottle, onView, onCalibrate, onReset, onPause }) {
+  constructor({ onThrottle, onTakeoff, onView, onCalibrate, onReset, onPause }) {
     this.root = $('touch');
     this.stickEl = $('stick');
     this.knob = $('stick-knob');
@@ -24,6 +24,8 @@ export class TouchUI {
     this.fireBtn.addEventListener('pointerup', fire(false));
     this.fireBtn.addEventListener('pointercancel', fire(false));
     $('btn-view').addEventListener('click', onView);
+    this.takeoffBtn = $('btn-takeoff');
+    this.takeoffBtn.addEventListener('click', onTakeoff);
     $('btn-reset').addEventListener('click', onReset);
     $('btn-pause').addEventListener('click', onPause);
     this.calBtn.addEventListener('click', onCalibrate);
@@ -34,6 +36,9 @@ export class TouchUI {
   show(scheme, mode) {
     this.rudderEl.classList.toggle('hidden', scheme === 'keyboard' || mode !== 'advanced');
     this.fireBtn.classList.toggle('hidden', scheme === 'keyboard');
+    // beginner mode has a constant speed: no throttle slider; advanced has no take-off button
+    this.slider.classList.toggle('hidden', mode !== 'advanced');
+    this.mode = mode; this.scheme = scheme;
     if (scheme === 'keyboard') this.firing = false;
     if (mode !== 'advanced') this.setYaw(0);
     this.root.classList.toggle('hidden', scheme === 'keyboard');
@@ -107,6 +112,11 @@ export class TouchUI {
     const end = (e) => { if (this.rudding === e.pointerId) { this.rudding = null; this.setYaw(0); } };
     this.rudderEl.addEventListener('pointerup', end);
     this.rudderEl.addEventListener('pointercancel', end);
+  }
+
+  // The TAKE OFF button shows only in beginner mode, on the ground (and on touch schemes; the keyboard uses T).
+  setTakeoff(onGround) {
+    this.takeoffBtn.classList.toggle('hidden', !(onGround && this.mode !== 'advanced' && this.scheme !== 'keyboard'));
   }
 
   setThrottle(t) { this.fill.style.height = `${Math.round(t * 100)}%`; }

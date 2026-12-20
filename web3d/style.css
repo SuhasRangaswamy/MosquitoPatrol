@@ -137,3 +137,61 @@ html, body {
 #fullscreen svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #fullscreen .icon-exit, #fullscreen.is-full .icon-enter { display: none; }
 #fullscreen.is-full .icon-exit { display: block; }
+
+/* ---- take-off button (beginner mode, on the ground) ---- */
+#btn-takeoff {
+  position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 14px 34px; border-radius: 14px;
+  font: 700 20px "Segoe UI", system-ui, sans-serif; letter-spacing: 0.06em; color: #fff; cursor: pointer; touch-action: manipulation;
+  background: rgba(60,160,90,0.85); border: 3px solid rgba(255,255,255,0.85); box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+}
+#btn-takeoff:active { background: rgba(80,190,110,1); }
+
+/* ---- phones and other small screens: keep the picture clear ----
+   In landscape a phone is only ~375 px tall, so everything shrinks: the HUD is one small line, the buttons
+   are slim, the key-hint line is gone (there is no keyboard) and the controls hug the corners. */
+@media (pointer: coarse), (max-height: 560px) {
+  #hud-flight { left: max(12px, env(safe-area-inset-left)); top: 8px; font-size: 15px; line-height: 1.25; }
+  .hud-label { font-size: 10px; min-width: 0; }
+  .hud-row { gap: 6px; }
+  #hud-flight .hud-label { display: none; }
+  #hud-flight .hud-row:first-child::before { content: "SPEED"; font-size: 10px; letter-spacing: 0.08em; opacity: 0.8; }
+  .bar { width: 72px; height: 7px; }
+  #hud-stall, #hud-stall.ground { position: fixed; left: 50%; top: 46px; transform: translateX(-50%); font-size: 13px; letter-spacing: 0.03em; background: rgba(0,0,0,0.45); padding: 3px 12px; border-radius: 12px; white-space: nowrap; }
+  #hud-stall:not(.on) { display: none; }
+  #hud-right { right: max(12px, env(safe-area-inset-right)); top: 6px; font-size: 18px; }
+  #hud-right .small { font-size: 11px; }
+  #hud-right > div { display: inline; margin-left: 8px; }
+  #hud-right .hud-label { font-size: 10px; }
+  #help { display: none; }
+  #fullscreen { top: 34px; bottom: auto; right: max(12px, env(safe-area-inset-right)); width: 32px; height: 32px; }
+  #debug-text { bottom: 8px; font-size: 11px; }
+  #target-ring { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+  #target-arrow { transform-origin: 9px 11px; }
+  #aim { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+
+  #touch-buttons { top: 6px; gap: 6px; }
+  #touch-buttons button { font-size: 12px; padding: 5px 10px; border-width: 1.5px; border-radius: 9px; }
+  #stick { left: max(16px, env(safe-area-inset-left)); bottom: 14px; width: 112px; height: 112px; }
+  #stick-knob { width: 46px; height: 46px; }
+  #slider { right: max(14px, env(safe-area-inset-right)); bottom: 14px; width: 36px; height: 110px; }
+  #btn-fire { right: calc(max(14px, env(safe-area-inset-right)) + 52px); bottom: 14px; width: 76px; height: 76px; font-size: 14px; border-width: 2px; }
+  #btn-takeoff { bottom: 16px; padding: 10px 24px; font-size: 16px; }
+  #rudder { bottom: 14px; width: 170px; height: 36px; }
+  #rudder-knob { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+  #rudder span { display: none; }
+}
+/* the FIRE button sits right of the stick-free side: with no throttle slider (beginner) it moves to the corner */
+@media (pointer: coarse), (max-height: 560px) {
+  body.assist #btn-fire { right: max(18px, env(safe-area-inset-right)); }
+  #menu { padding: 8px; gap: 8px; justify-content: flex-start; }
+  #menu-title { font-size: 28px; margin-top: 4px; }
+  #menu.home #menu-title { font-size: 30px; }
+  #menu #menu-sub { font-size: 13px; margin-bottom: 0; }
+  #menu button { font-size: 16px; padding: 7px 18px; min-width: 0; }
+  #menu button.primary { font-size: 19px; padding: 9px 30px; }
+  #menu .card { padding: 8px; } #menu .card span { font-size: 11px; }
+  #menu h2 { font-size: 20px; margin: 0; } .row { font-size: 14px; gap: 8px; }
+  #scheme-keys { font-size: 12px; padding: 8px 12px; } #scheme-keys kbd { min-width: 130px; font-size: 12px; }
+  .screen { gap: 8px; }
+  #scheme-cards, #mode-cards { gap: 6px; }
+}

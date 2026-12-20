@@ -231,6 +231,7 @@ function orbit(now) {
 const menu = new Menu({ play: start, restart: () => { newGame(); start(); }, motion, pad });
 const touch = new TouchUI({
   onThrottle: (v) => { controls.throttle = v; },
+  onTakeoff: () => { if (S.mode === 'flying') controls.takeOff(flight); },
   onView: toggleView,
   onCalibrate: () => motion.calibrate(),
   onReset: () => { if (S.mode === 'flying') spawn(); },
@@ -240,9 +241,9 @@ controls.inputs = { motion, pad, touch };
 
 const HELP = {
   beginner: {
-    keyboard: '<b>Mouse</b> steer &nbsp; <b>Space</b> / click fire &nbsp; <b>W / S</b> throttle &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> nose up / down &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>H</b> hide &nbsp; <b>Esc</b> pause',
-    joystick: '<b>Left stick</b> bank and climb &nbsp; <b>A</b> / FIRE: shoot &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> or View button: view &nbsp; <b>Start</b> pause',
-    motion: '<b>Tilt the phone</b> to steer &nbsp; <b>FIRE</b> button: shoot &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> sets the neutral pose &nbsp; <b>View</b> button: change view',
+    keyboard: '<b>Mouse</b> steer &nbsp; <b>T</b> take off &nbsp; <b>Space</b> / click fire &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> nose up / down &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>H</b> hide &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> bank and climb &nbsp; <b>B</b> / TAKE OFF &nbsp; <b>A</b> / FIRE: shoot &nbsp; <b>Y</b> view &nbsp; <b>Start</b> pause',
+    motion: '<b>Tilt the phone</b> to steer &nbsp; <b>TAKE OFF</b> and <b>FIRE</b> buttons &nbsp; <b>Calibrate</b> sets the neutral pose &nbsp; <b>View</b> button: change view',
   },
   advanced: {
     keyboard: '<b>Space</b> / click fire &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> pitch &nbsp; <b>Q / E</b> yaw &nbsp; <b>W / S</b> throttle &nbsp; <b>Mouse</b> roll + pitch &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>Esc</b> pause',
@@ -259,9 +260,11 @@ function setMode(mode) {
 
 // Scheme-dependent bits: on-screen controls and the help line.
 function applyScheme() {
-  touch.show(S.mode === 'menu' ? 'keyboard' : settings.scheme, settings.flightMode);
-  document.getElementById('hud').classList.toggle('hidden', S.mode === 'menu');
-  hud.setHelp(HELP[settings.flightMode][settings.scheme], settings.showHelp && S.mode !== 'menu');
+  touch.show(S.mode !== 'flying' ? 'keyboard' : settings.scheme, settings.flightMode);
+  document.getElementById('hud').classList.toggle('hidden', S.mode !== 'flying');
+  hud.setHelp(HELP[settings.flightMode][settings.scheme], settings.showHelp && S.mode === 'flying');
+  document.getElementById('hud-throttle-row').classList.toggle('hidden', settings.flightMode !== 'advanced');
+  document.body.classList.toggle('assist', settings.flightMode !== 'advanced');
 }
 
 async function start() {
@@ -298,6 +301,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') pause();
   if (e.code === 'Enter' && menu.visible && menu.current === 'main') start();
   if (e.code === 'KeyV' && S.mode !== 'menu') toggleView();
+  if (e.code === 'KeyT' && S.mode === 'flying') controls.takeOff(flight);
   if (e.code === 'KeyR' && S.mode === 'flying') spawn();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -324,6 +328,7 @@ function padButtons() {
   if (pad.pressed(9)) { if (S.mode === 'flying') pause(); else start(); }
   if (pad.pressed(0) && menu.visible && menu.current === 'main') start();
   if (pad.pressed(3) && S.mode !== 'menu') toggleView();
+  if (pad.pressed(1) && S.mode === 'flying') controls.takeOff(flight);
   if (pad.pressed(8) && S.mode === 'flying') spawn();
 }
 
@@ -377,8 +382,9 @@ function frame(now) {
   aimPoint.copy(renderPos).addScaledVector(controls.aimDir, 8);
   nosePoint.copy(renderPos).addScaledVector(renderFwd, 8);
   touch.setThrottle(controls.throttle);
+  touch.setTakeoff(S.mode === 'flying' && flight.onGround && !controls.taking);
   hud.update({
-    speed: flight.speed, throttle: controls.throttle, stalled: flight.stalled, score: S.score, best: S.best, target: swarm.nearest(renderPos)?.pos ?? null,
+    speed: flight.speed, throttle: controls.throttle, stalled: flight.stalled, taking: controls.taking, assist: settings.flightMode !== 'advanced', score: S.score, best: S.best, target: swarm.nearest(renderPos)?.pos ?? null,
     ground: !flight.onGround ? null : flight.speed < GROUND.takeoffSpeed ? 'slow' : 'ready',
     camera, aimPoint, nosePoint, showMarkers: S.mode === 'flying', mouseAim: controls.mouseActive && settings.scheme === 'keyboard',
   });

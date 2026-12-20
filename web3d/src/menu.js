@@ -5,7 +5,7 @@ import { settings, set, onSettingsChange } from './settings.js';
 const MODE_INFO = {
   beginner: {
     title: 'Beginner',
-    blurb: 'Assisted. Roll is limited to 90°, pitch is free, and the rudder is automatic. You steer on the ground. The wings level themselves when you let go.',
+    blurb: 'Assisted. One button takes off. Constant speed, no stalling, no throttle to manage. Roll is limited to 90°, pitch is free, the rudder is automatic and the wings level themselves. You steer on the ground.',
   },
   advanced: {
     title: 'Advanced',
@@ -19,11 +19,11 @@ const SCHEME_INFO = {
   keyboard: {
     title: 'Keyboard & mouse',
     blurb: {
-      beginner: 'Move the mouse to steer: the plane flies toward the circle. Keys for throttle and direct control.',
+      beginner: 'Move the mouse to steer: the plane flies toward the circle. Press T to take off. Space or click fires.',
       advanced: 'Keys for roll, pitch and yaw. The mouse is a spring-loaded stick for roll and pitch.',
     },
     keys: {
-      beginner: [['Mouse', 'steer (the plane flies toward the circle); on the ground it steers the wheels'], ['W / S', 'throttle up / down'],
+      beginner: [['T', 'take off (one button: roll, lift off and climb)'], ['Mouse', 'steer (the plane flies toward the circle); on the ground it steers the wheels'],
         ['A / D or ← / →', 'roll (and steer on the ground)'], ['↓ / ↑', 'nose up / nose down (flight-stick style)'],
         ['Space or left click', 'fire (hold for rapid fire)'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause'], ['Rudder', 'automatic']],
       advanced: [['A / D or ← / →', 'roll left / right (and steer on the ground)'], ['↓ / ↑', 'pitch: ↓ pulls the nose up'],
@@ -40,8 +40,8 @@ const SCHEME_INFO = {
     },
     keys: {
       beginner: [['Left stick', 'bank (left / right) and climb (pull back) or dive (push forward)'],
-        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
-        ['On screen', 'joystick on the left, throttle slider and FIRE on the right'], ['Rudder', 'automatic']],
+        ['B / ○', 'take off'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'joystick on the left, TAKE OFF in the middle, FIRE on the right'], ['Speed', 'constant'], ['Rudder', 'automatic']],
       advanced: [['Left stick', 'roll (left / right) and pitch (pull back = nose up)'], ['LB / RB', 'yaw (rudder)'],
         ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
         ['On screen', 'stick on the left, throttle and FIRE on the right, rudder slider at the bottom']],
@@ -50,12 +50,12 @@ const SCHEME_INFO = {
   motion: {
     title: 'Phone motion',
     blurb: {
-      beginner: 'Hold your phone in landscape like a steering wheel. Tilt left / right to bank, tilt the top edge toward you to climb. Throttle is the slider.',
+      beginner: 'Hold your phone in landscape like a steering wheel. Tilt left / right to bank, tilt the top edge toward you to climb. Tap TAKE OFF to start.',
       advanced: 'Tilt for roll and pitch, rudder slider for yaw, throttle slider. Nothing levels the plane.',
     },
     keys: {
       beginner: [['Tilt left / right', 'bank and turn'], ['Top edge toward you', 'nose up'], ['Top edge away', 'nose down'],
-        ['FIRE button', 'shoot'], ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'], ['Rudder', 'automatic']],
+        ['FIRE button', 'shoot'], ['TAKE OFF button', 'roll, lift off and climb'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'], ['Speed', 'constant'], ['Rudder', 'automatic']],
       advanced: [['Tilt left / right', 'roll'], ['Top edge toward you / away', 'pitch up / down'], ['Rudder slider', 'yaw'],
         ['FIRE button', 'shoot'], ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
     },

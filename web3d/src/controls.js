@@ -18,7 +18,7 @@
 // Keys always work and win while held: W / S throttle, A / D or Left / Right roll, Up / Down pitch,
 // Q / E rudder.
 import * as THREE from 'three';
-import { FLIGHT, AIM, GROUND } from './config.js';
+import { FLIGHT, AIM, GROUND, BEGINNER } from './config.js';
 import { settings } from './settings.js';
 import { bankOf } from './flight/arcade.js';
 
@@ -48,6 +48,9 @@ export class Controls {
     this.enabled = false;
     this.inputs = { motion: null, pad: null, touch: null };   // set by main.js
     this.analogIn = { pitch: 0, roll: 0, yaw: 0, throttleRate: 0 };
+    this.rawFlight = false;             // test hook: beginner autopilot without the constant-speed assist
+    this.taking = false;                // beginner: take-off button pressed, rolling and climbing
+    this.boost = 0;                     // seconds left of the climb-out after a take-off
     this.mouseButton = false;           // left mouse button held (keyboard scheme)
     this.mouseStick = { x: 0, y: 0 };   // advanced mode: the mouse is a spring-loaded stick
     this.out = { pitch: 0, roll: 0, yaw: 0, steer: 0, liftOff: false, throttle: this.throttle, autoLevel: false };
@@ -82,6 +85,13 @@ export class Controls {
     if (!this.enabled) return false;
     const { pad, touch } = this.inputs;
     return this.down.has('Space') || this.mouseButton || !!(pad && pad.connected && (pad.held(0) || pad.held(2))) || !!(touch && touch.firing);
+  }
+
+  // The one-button take-off (beginner mode): throttle up, roll, lift off at take-off speed, climb out.
+  takeOff(flight) {
+    if (settings.flightMode === 'advanced' || !flight.onGround) return false;
+    this.taking = true;
+    return true;
   }
 
   held(name) { return KEYS[name].some((k) => this.down.has(k)); }
@@ -138,12 +148,12 @@ export class Controls {
     if (this.mouseActive) {
       const headingErr = wrap(this.aimYaw - flight.heading);
       o.steer = clamp(-headingErr * 3);
-      o.liftOff = this.aimPitch > GROUND.liftAim;
+      o.liftOff = this.taking || this.aimPitch > GROUND.liftAim;
     } else {
       this.aimYaw = flight.heading;
       this.aimPitch = 0;
       o.steer = clamp(kRoll + kYaw + (a ? Math.abs(a.roll) > Math.abs(a.yaw) ? a.roll : a.yaw : 0));
-      o.liftOff = kPitch > 0 || (!!a && a.pitch > 0.35);
+      o.liftOff = this.taking || kPitch > 0 || (!!a && a.pitch > 0.35);
     }
     this.updateAimDir();
     return o;
@@ -157,8 +167,18 @@ export class Controls {
     if (a || advanced) this.mouseActive = false;             // the mouse only aims in beginner mode, keyboard scheme
     const decay = Math.exp(-3 * dt);                          // the mouse stick springs back to centre
     this.mouseStick.x *= decay; this.mouseStick.y *= decay;
-    const rate = this.axis('throttleDown', 'throttleUp') + (a ? a.throttleRate : 0);
-    this.throttle = Math.max(0, Math.min(1, this.throttle + clamp(rate) * FLIGHT.throttleRate * dt));
+    const assisted = !advanced && !this.rawFlight;
+    o.assist = assisted;
+    if (!assisted) {
+      const rate = this.axis('throttleDown', 'throttleUp') + (a ? a.throttleRate : 0);
+      this.throttle = Math.max(0, Math.min(1, this.throttle + clamp(rate) * FLIGHT.throttleRate * dt));
+    } else {
+      // Beginner: constant speed. Parked until take-off is pressed; then cruise speed all the way.
+      this.throttle = flight.onGround ? (this.taking ? BEGINNER.cruise : 0) : BEGINNER.cruise;
+      if (!flight.onGround && this.taking) { this.taking = false; this.boost = BEGINNER.climbTime; }
+      if (flight.onGround) this.boost = 0;
+      else this.boost = Math.max(0, this.boost - dt);
+    }
     o.throttle = this.throttle;
 
     const kPitch = this.axis('pitchDown', 'pitchUp') * (settings.pullBack ? -1 : 1);
@@ -178,6 +198,7 @@ export class Controls {
       const bank = flight.bank;                              // beginner: never roll past 90 degrees
       if ((bank >= AIM.maxBank && roll > 0) || (bank <= -AIM.maxBank && roll < 0)) roll = 0;
       o.pitch = clamp(kPitch + (a ? a.pitch : 0)); o.roll = roll;
+      if (this.boost > 0 && flight.forward.y < Math.sin(BEGINNER.climbAngle)) o.pitch = Math.max(o.pitch, 0.6);   // climb out after take-off
       o.yaw = 0;                                             // rudder is automatic
       o.autoLevel = roll === 0 && !(a && Math.abs(a.roll) > 0.04);
       return o;
@@ -235,6 +256,7 @@ export class Controls {
   autopilot(flight, { headingErr, bank, climb }) {
     const o = this.out;
     const f = flight.forward;
+    if (this.boost > 0) climb = Math.max(climb, BEGINNER.climbAngle * Math.min(1, this.boost / BEGINNER.climbTime * 2));   // climb out after take-off
     const climbErr = climb - Math.asin(Math.max(-1, Math.min(1, f.y)));
     const curBank = bankOf(flight.orientation);
     omega.set(0, 0, 0);

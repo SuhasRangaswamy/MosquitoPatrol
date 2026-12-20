@@ -30,6 +30,13 @@ export const FLIGHT = {
 };
 
 // Landing, taxiing and take-off. The plane lands on any flat top (floor, table, sofa seat, shelf).
+// Beginner mode: the plane flies at one constant speed and never stalls; a single button takes off.
+export const BEGINNER = {
+  cruise: 0.55,             // throttle held while flying (speed 3.1 m/s)
+  climbAngle: 24 * DEG,     // after take-off the plane climbs at this angle ...
+  climbTime: 2.2,           // ... fading out over this many seconds, then flies level
+};
+
 export const GROUND = {
   maxBank: 50 * DEG,        // touching down banked more than this is a bump, not a landing
   maxDive: 25 * DEG,        // nose-down more than this is a bump, not a landing

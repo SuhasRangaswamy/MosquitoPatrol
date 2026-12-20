@@ -10,6 +10,7 @@
   s.set('scheme', 'keyboard'); s.set('pullBack', true); s.set('view', 'chase');
   const STEP = 1 / 120;
   const c = s.controls;
+  c.rawFlight = true;   // scenarios 1-13 set the throttle themselves; beginner assists are tested in 14-15
   const aimAt = (x, y, z) => {
     const p = s.flight.position, d = [x - p.x, y - p.y, z - p.z], L = Math.hypot(...d);
     c.mouseActive = true;
@@ -191,6 +192,30 @@
     spawnFree: !s.house.colliders.sphere(SP, 0.1),
     badBoxes: boxes.filter((b) => !(b.max.x > b.min.x && b.max.y > b.min.y && b.max.z > b.min.z) || [b.min.x, b.max.y].some((v) => !Number.isFinite(v))).length,
   };
+
+  // 14. Beginner mode: parked until TAKE OFF is pressed, then rolls, lifts off and climbs by itself.
+  c.rawFlight = false; s.set('flightMode', 'beginner'); s.set('scheme', 'keyboard');
+  s.spawn(); c.enabled = true; keys([]);
+  out.beginnerTakeoff = run(0.5);
+  out.beginnerTakeoff.parkedBefore = s.flight.onGround && s.flight.speed === 0;
+  c.takeOff(s.flight);
+  let lift = null, minAir = 9, maxAir = 0;
+  const r14 = run(6, (t) => {
+    if (lift === null && !s.flight.onGround) lift = t;
+    if (!s.flight.onGround && t > (lift ?? 99) + 0.2) { minAir = Math.min(minAir, s.flight.speed); maxAir = Math.max(maxAir, s.flight.speed); }
+  });
+  out.beginnerTakeoff.liftOffAfter = lift && +lift.toFixed(2);
+  out.beginnerTakeoff.height = r14.heightRange;
+  out.beginnerTakeoff.airSpeed = `${minAir.toFixed(2)}..${maxAir.toFixed(2)}`;
+  out.beginnerTakeoff.flying = !s.flight.onGround;
+
+  // 15. Beginner mode never stalls: a steep climb keeps the speed constant.
+  s.spawnAir(); c.enabled = true; c.aimPitch = 1.3; c.mouseActive = true;
+  let stalls = 0, lo = 9, hi = 0;
+  out.noStall = run(4, () => { if (s.flight.stalled) stalls++; lo = Math.min(lo, s.flight.speed); hi = Math.max(hi, s.flight.speed); });
+  out.noStall.stalledSteps = stalls;
+  out.noStall.speed = `${lo.toFixed(2)}..${hi.toFixed(2)}`;
+  out.noStall.pitchDeg = pitchDeg();
 
   s.spawnAir(); c.throttle = 0.4;
   console.table(out);
