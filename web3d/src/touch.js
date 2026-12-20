@@ -1,0 +1,77 @@
+// On-screen controls for touch (and mouse): a joystick on the left, a throttle slider on the right,
+// and small buttons. Markup is in index.html (#touch). Shown only for the joystick and motion schemes.
+const $ = (id) => document.getElementById(id);
+
+export class TouchUI {
+  constructor({ onThrottle, onView, onCalibrate, onReset, onPause }) {
+    this.root = $('touch');
+    this.stickEl = $('stick');
+    this.knob = $('stick-knob');
+    this.slider = $('slider');
+    this.fill = $('slider-fill');
+    this.x = 0; this.y = 0;            // stick, -1..1, y + is down
+    this.calBtn = $('btn-cal');
+
+    this.bindStick();
+    this.bindSlider(onThrottle);
+    $('btn-view').addEventListener('click', onView);
+    $('btn-reset').addEventListener('click', onReset);
+    $('btn-pause').addEventListener('click', onPause);
+    this.calBtn.addEventListener('click', onCalibrate);
+  }
+
+  // scheme: 'joystick' shows the stick, 'motion' shows the Calibrate button instead; keyboard hides it all.
+  show(scheme) {
+    this.root.classList.toggle('hidden', scheme === 'keyboard');
+    this.stickEl.classList.toggle('hidden', scheme !== 'joystick');
+    this.calBtn.classList.toggle('hidden', scheme !== 'motion');
+    if (scheme !== 'joystick') this.release();
+  }
+
+  bindStick() {
+    const R = 54;                      // knob travel in px
+    const move = (e) => {
+      const r = this.stickEl.getBoundingClientRect();
+      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const len = Math.hypot(dx, dy);
+      if (len > R) { dx = (dx / len) * R; dy = (dy / len) * R; }
+      this.x = dx / R; this.y = dy / R;
+      this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    this.stickEl.addEventListener('pointerdown', (e) => {
+      this.stickEl.setPointerCapture(e.pointerId);
+      this.dragging = e.pointerId;
+      move(e);
+      e.preventDefault();
+    });
+    this.stickEl.addEventListener('pointermove', (e) => { if (this.dragging === e.pointerId) move(e); });
+    const end = (e) => { if (this.dragging === e.pointerId) this.release(); };
+    this.stickEl.addEventListener('pointerup', end);
+    this.stickEl.addEventListener('pointercancel', end);
+  }
+
+  release() {
+    this.dragging = null;
+    this.x = this.y = 0;
+    this.knob.style.transform = 'translate(0, 0)';
+  }
+
+  bindSlider(onThrottle) {
+    const set = (e) => {
+      const r = this.slider.getBoundingClientRect();
+      onThrottle(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)));
+    };
+    this.slider.addEventListener('pointerdown', (e) => {
+      this.slider.setPointerCapture(e.pointerId);
+      this.sliding = e.pointerId;
+      set(e);
+      e.preventDefault();
+    });
+    this.slider.addEventListener('pointermove', (e) => { if (this.sliding === e.pointerId) set(e); });
+    const end = (e) => { if (this.sliding === e.pointerId) this.sliding = null; };
+    this.slider.addEventListener('pointerup', end);
+    this.slider.addEventListener('pointercancel', end);
+  }
+
+  setThrottle(t) { this.fill.style.height = `${Math.round(t * 100)}%`; }
+}

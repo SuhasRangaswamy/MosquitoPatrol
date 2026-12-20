@@ -1,0 +1,368 @@
+# Proposal: Mosquito Patrol 3D (free flight through a home)
+
+> **Living document.** Update the status table, the decision log and the environment snapshot as work goes on, the same way `web/PROPOSAL.md` is kept.
+
+| | |
+|---|---|
+| Status | Proposal accepted. **P1 (fly in a box) done 2026-12-20**: arcade flight, mouse-aim, chase camera and box collisions in a code-built **two-storey house** (14 × 10 m, stairs and a stairwell between the floors, added 2026-12-20 at the developer's request), with landing and take-off. Next: P2 (shoot mosquitoes). Not yet hosted |
+| Created | 2026-12-17 |
+| Follows | `web/PROPOSAL.md` (phase 1: 2D browser port; phase 2: 3D *looks* with 2D gameplay). This is **phase 3: 3D gameplay** |
+| Target browsers | Microsoft Edge and Google Chrome, desktop first; touch phones and tablets second |
+| Location | `web3d/` in this repo (see D-R1 in section 9). The current game in `web/` stays live and unchanged |
+
+---
+
+## 1. Goal
+
+Turn Mosquito Patrol into a true 3D game:
+
+1. **Third-person chase camera.** The camera follows the toy airplane as it flies freely through a home: forward, up, down, around furniture, through doorways.
+2. **The home is a 3D model.** Several connected rooms (to start: living room, hallway, kitchen) with furniture the plane must avoid, windows mosquitoes come in through, lamps they gather around.
+3. **Flight dynamics in two steps.** Start with *basic* (arcade) flight dynamics that are fun and forgiving. Design the code so a *full* flight model (forces, angle of attack, stalls, inertia) can replace it later without touching the rest of the game.
+4. **Runs in the browser**, no install, hosted on GitHub Pages next to the current game.
+5. **Same game at heart:** auto-fire gun, kill streak unlocks homing missiles, 3 lives, score, high score.
+
+**Out of scope for the first release:** the full flight model, multiplayer, sound design beyond placeholders, a level editor, the Godot version (it stays 2D, see D-G1).
+
+---
+
+## 2. What changes from the current game
+
+| | Current (`web/`) | Phase 3 (`web3d/`) |
+|---|---|---|
+| Gameplay space | One flat 1280×720 plane; 3D is decoration | Full 3D world measured in **metres** |
+| Camera | Fixed, side view | Chase camera behind and above the plane, smooth, never clips through walls |
+| Plane movement | Follows the finger at 900 px/s | Flown: throttle, pitch, roll, yaw; it has speed and momentum and can stall or crash into furniture |
+| Mosquitoes | Fly right to left on scripted paths | Fly in 3D: wander, swarm around lamps, chase the plane, flee from bullets |
+| Collision | Circle vs circle | Sphere vs sphere (entities), sphere vs box (plane and mosquitoes vs the house) |
+| Level | One room drawn in code | A multi-room house loaded from a `.glb` file, with simple collision boxes |
+| Losing a life | A mosquito touches the plane | A mosquito touches the plane, **or** the plane crashes hard into the house |
+
+---
+
+## 3. Technology
+
+**Recommendation: keep Three.js (0.187.0, already vendored in `web/vendor/three/`), plain JavaScript ES modules, no build step.** Same choice as phase 2 (D6, D7), for the same reasons: tiny download, readable in DevTools, nothing to install. The team already knows it, and code from phase 2 can be reused.
+
+| Need | Choice | Why |
+|---|---|---|
+| Rendering | Three.js `WebGLRenderer` | Already in use; WebGL2 works in all current Edge and Chrome |
+| Loading models | Three.js `GLTFLoader` (+ `DRACOLoader` or meshopt decoder if we compress) | glTF binary (`.glb`) is the web standard format |
+| Flight physics | **Our own code** (section 5) | A toy plane's arcade model is ~150 lines. Physics engines (Rapier, cannon-es) don't model wings; they would only help with collisions |
+| Collision with the house | **Our own code against boxes** (section 6.3). Upgrade path: `three-mesh-bvh` (MIT, pure JS) for exact mesh collision | Boxes are fast, simple and enough for furniture. A BVH only if boxes feel unfair |
+| Input | Keyboard, mouse, Pointer Events (touch), Gamepad API | All built into the browser |
+| Audio (later) | Web Audio API | Built in |
+
+Alternatives looked at and not recommended: **Babylon.js** (good, has physics built in, but ~1 MB and we'd throw away phase 2 code), **Godot 4 3D exported to Web** (fine engine, but tens of MB of WASM and the browser version became the main version in phase 1), **Unity / Unreal web export** (heavy, slow to load, poor fit for GitHub Pages).
+
+---
+
+## 4. Camera
+
+| Topic | Plan |
+|---|---|
+| Type | Perspective, FOV 70° at cruise speed, widening to ~80° at top speed (sense of speed) |
+| Position | Behind and slightly above the plane: offset (0, 0.25 m, −0.9 m) in plane space, scaled with the plane size |
+| Smoothing | Position follows with a critically damped spring (no overshoot); the look-at point is slightly **ahead** of the plane along its velocity, so you see where you are going |
+| Roll | The camera rolls with the plane only partly (~30 %), so the horizon stays readable and players don't feel sick |
+| Walls | Every frame, cast a ray from the plane to the desired camera position; if it hits the house, pull the camera in to just in front of the hit point. Indoors this is essential, otherwise the camera sits inside a wall |
+| Fading | Furniture between the camera and the plane fades to 30 % opacity instead of blocking the view |
+| Other views *(later)* | Cockpit view (`V` key), free orbit camera for debugging (`?debug`) |
+
+---
+
+## 5. Flight dynamics
+
+### 5.1 Design: one interface, two models
+
+```
+FlightModel
+  reset(position, orientation)
+  step(dt, controls)       // fixed timestep: 120 steps per second
+  state → { position, velocity, orientation (quaternion), angularVelocity, speed, stalled }
+```
+
+`controls` = `{ pitch, roll, yaw }` in −1…1 and `throttle` in 0…1, whatever the input device. The game, camera and renderer only read `state`. So `ArcadeFlight` (stage 1) can later be swapped for `RigidBodyFlight` (stage 2) by changing one line, and `?flight=arcade|full` can choose at load time.
+
+Physics runs on a **fixed 120 Hz step** with an accumulator (not on the variable frame delta). This keeps flight identical on 60 Hz and 144 Hz screens and makes `?seed=` replays repeatable.
+
+### 5.2 Stage 1: basic (arcade) flight, for the first release
+
+The plane flies where its nose points. Simple, readable, forgiving. *The table below holds the first guesses; the values in use are in `web3d/src/config.js` (`FLIGHT`, `AIM`), tuned in P1 to a smaller speed range (1.3–4.6 m/s) for an 8 × 6 m room.*
+
+| Rule | Starting value (tune by playing) |
+|---|---|
+| Throttle sets a target speed; speed eases toward it | min 1.5 m/s, cruise 3.5 m/s, max 6 m/s; ease 1.5 /s |
+| Pitch, roll and yaw rotate the plane at a fixed rate times the input | pitch 120°/s, roll 200°/s, yaw 45°/s |
+| Banking turns the plane (like a real one): yaw rate += k · sin(roll) | k ≈ 60°/s |
+| Velocity follows the nose, but not instantly, so the plane "drifts" a little in sharp turns | blend 6 /s |
+| Gravity costs speed when climbing and gives it back when diving | 9.81 m/s² × sin(pitch) × 0.3 |
+| Below min speed the nose drops (a simple stall) until speed recovers | — |
+| **Landing** (added 2026-12-20): touching any flat top (floor, table, sofa seat, shelf) upright (bank < 50°), not diving (< 25° nose down) and coming down slower than the crash speed lands the plane. On the ground it taxis: throttle sets ground speed (idle rolls to a stop), mouse or A/D, Q/E steer, it sits tail-down when slow, and rolling off an edge drops it back into flight | `GROUND` in `config.js` |
+| **Take-off:** at ≥ 1.6 m/s, aim above level (mouse) or hold nose-up (↓) | — |
+| Auto-level: with no input, roll slowly returns to wings level | 60°/s |
+| Assist mode (default on touch): the plane flies toward where the player points (mouse-aim) instead of direct stick control | — |
+
+### 5.3 Stage 2: full flight model, later
+
+A rigid body with mass and inertia, forces summed per step:
+
+- **Lift** per wing surface: `L = ½ ρ v² S C_L(α)`, with a lift curve `C_L(α)` that rises linearly and drops after the stall angle (~15°).
+- **Drag:** parasitic `½ ρ v² S C_D0` plus induced drag `C_L² / (π e AR)`.
+- **Thrust** from the propeller, falling off with airspeed.
+- **Control surfaces** (elevator, ailerons, rudder) change local α on their surface, creating **moments**, not direct rotation.
+- **Moments of inertia** (a tensor), angular damping, integrated with semi-implicit Euler (RK4 if needed).
+- Ground effect, propeller torque, P-factor and wind from fans and open windows as later extras.
+
+Rule: stage 2 must still be fun with assist mode on. A "realistic" setting can turn the assists off.
+
+---
+
+## 6. Gameplay in 3D
+
+### 6.1 Controls
+
+| Device | Controls |
+|---|---|
+| Keyboard + mouse *(default on desktop)* | **Mouse-aim:** move the mouse to point, the plane steers there. `W`/`S` throttle, `A`/`D` roll, `Q`/`E` yaw, hold `Space` or left button to fire (auto-fire stays as an option). `F` fullscreen, `C` camera, `Esc` pause. The canvas locks the pointer (Pointer Lock API) once the player clicks |
+| Keyboard only | Arrow keys pitch and roll, `W`/`S` throttle |
+| Gamepad | Left stick pitch/roll, triggers throttle, right stick camera, `A` fire |
+| Touch | Left thumb: virtual stick (pitch and roll). Right side: throttle slider and a fire button. Assist mode on |
+
+### 6.2 Mosquitoes
+
+- **Spawn** at open windows, a vent and the kitchen bin, out of the camera's view.
+- **Behaviour** (small steering rules, like boids): wander, gather around lit lamps, keep a little apart from each other, and once the plane comes within ~2 m, some **attack** (fly at it) and some **flee**. Later paths unlock over time, like the current 15/30/45/60 s path unlocks.
+- **Size:** a real mosquito is ~5 mm, invisible at this scale. Draw them about **6× real size** (~3 cm) with a soft glow rim so they read against busy rooms. Hit sphere radius ~4 cm.
+- A target marker on the HUD points to the nearest mosquito when none is on screen.
+
+### 6.3 Collision
+
+| Pair | Test | Result |
+|---|---|---|
+| Plane vs a flat top (landing) | Sphere contact with an upward normal, plus a ray straight down to make sure the surface is under the centre (not just an edge) | Lands (see 5.2); a ray down each step keeps it supported or lets it roll off the edge |
+| Bullet vs mosquito | **Ray** from the bullet's old position to its new one, against the mosquito sphere (bullets move ~0.15 m per step, so a plain sphere test would let them pass through) | Mosquito dies, +10, bullet removed |
+| Missile blast vs mosquitoes | Sphere (radius ~0.6 m) | All inside die |
+| Mosquito vs plane | Sphere vs sphere | Lose a life |
+| Plane vs house | Plane sphere (~0.15 m) vs boxes | Slow bump: bounce and lose speed. Hard hit (above ~3 m/s into the surface): lose a life, respawn at the last safe point |
+| Bullet vs house | Ray vs boxes | Bullet removed, small puff |
+
+House collision uses **simple boxes**, authored as hidden objects named `COL_*` in the house file (or listed in a JSON file for the code-built first room). A broad-phase uniform grid (cells of 1 m) keeps tests cheap.
+
+### 6.4 World scale
+
+1 unit = **1 metre**. Rooms are real size: the house is 14 × 10 m, ground floor 2.7 m high, a 0.3 m slab, upper floor 2.6 m high (`HOUSE` in `config.js`). The toy plane has a 0.1225 m wingspan (it started at 0.35 m and was cut to 70%, then 50%, on 2026-12-20; collision sphere 4.25 cm). Speeds in section 5.2 assume this scale.
+
+### 6.5 Rules kept from the current game
+
+3 lives, 10 points per kill, kill streak of 5 → 8 s of missiles, high score in `localStorage` (a new key, `mosquitoPatrol3d.highScore`, so the 2D score is not mixed in), difficulty that grows over time.
+
+---
+
+## 7. 3D models: where they come from
+
+### 7.1 Recommendation
+
+**A hybrid, in three stages, like phase 2 (D10), with Blender as the one authoring tool once the house grows past one room:**
+
+| Model | Stage 1 (first playable) | Stage 2 | Stage 3 |
+|---|---|---|---|
+| **Toy airplane** | **Reuse** the code-built biplane from `web/src/render3d/plane3d.js` (it is already detailed) | A CC0 `.glb` biplane if it looks better (7.2) | Custom Blender model with real control surfaces that move |
+| **Mosquito** | **Reuse** `mosquito3d.js` (already instanced, wing flap). No good free mosquito model exists (7.2) | — | Custom Blender model if needed |
+| **House** | One code-built room (reuse `room3d.js` ideas) + **downloaded CC0 furniture** (Kenney Furniture Kit) placed by a JSON layout file | Multi-room house **built in Blender** from the same CC0 furniture, exported as one `house.glb` with `COL_*` collision boxes | Baked lighting (lightmaps) in Blender |
+
+**Why this mix?**
+- **Code-generated** works well for single objects (plane, mosquito, effects) and needs no tools. We already have good ones.
+- **A house is a layout problem.** Placing 50 pieces of furniture in several rooms by typing coordinates is slow and painful. Blender (free) is the right tool to lay out rooms, add collision boxes, and later bake lighting. It exports `.glb` directly.
+- **Downloaded CC0 assets** save days of modeling for furniture, which is the bulk of the house.
+
+### 7.2 Starter downloads (all free; check each page's license before downloading)
+
+| Asset | Source | License | Format | Use |
+|---|---|---|---|---|
+| **Furniture Kit** (~140 pieces: sofas, tables, chairs, kitchen, lamps, plants, bathroom) | [kenney.nl/assets/furniture-kit](https://kenney.nl/assets/furniture-kit) | CC0 | OBJ/FBX, glTF in recent Kenney packs (check the zip; convert in Blender if needed) | **House furniture, stage 1 and 2. Top pick** |
+| Building Kit (walls, doors, windows, floors) | [kenney-assets.itch.io/building-kit](https://kenney-assets.itch.io/building-kit) | CC0 | OBJ, FBX, glTF | House walls and doorways in the same style as the furniture |
+| Ultimate Interior Props Pack (100+ props) | [poly.pizza/bundle/Ultimate-Interior-Props-Pack-9KfkK2H0ve](https://poly.pizza/bundle/Ultimate-Interior-Props-Pack-9KfkK2H0ve) | Check the bundle page (Poly Pizza lists CC0 and CC-BY) | FBX, glTF | Extra props: books, cups, clutter |
+| House Interior Asset Pack (styloo) | [styloo.itch.io/houseinteriorassetpack](https://styloo.itch.io/houseinteriorassetpack) | CC0 (changed to CC0 by the author) | check page | Alternative interior style |
+| Low poly biplane (668 triangles) | [opengameart.org/content/low-poly-biplane](https://opengameart.org/content/low-poly-biplane) | CC0 | OBJ | Plane alternative (convert to `.glb`) |
+| Toy airplane lowpoly | [opengameart.org/content/toy-airplane-lowpoly](https://opengameart.org/content/toy-airplane-lowpoly) | CC0 | .blend, .dae, .fbx | Plane alternative, toy style |
+| Toy plane | [opengameart.org/content/toy-plane](https://opengameart.org/content/toy-plane) | CC0 | .blend | Plane alternative, cartoon style |
+| Mosquito | No CC0 low-poly mosquito found; CGTrader has paid ones and one free sample ("Whisper Wing") under its own license | — | — | **Keep the code-built mosquito** |
+| HDRI sky for windows | [polyhaven.com/hdris](https://polyhaven.com/hdris) | CC0 | .hdr / .exr | View outside the windows, reflections |
+| Textures (wood floor, wallpaper, tiles) | [polyhaven.com/textures](https://polyhaven.com/textures), [ambientcg.com](https://ambientcg.com) | CC0 | JPG/PNG | Floors and walls (resize to ≤ 1024² for the web) |
+
+Rules (carried over from phase 2): state file, source, size and license and get the developer's OK before each download; record every asset in `web3d/assets/CREDITS.md`; one art style (the "stylised toy" look, D9) across all packs. Kenney's style matches the current game best.
+
+### 7.3 Asset pipeline
+
+```
+Downloaded pack (OBJ/FBX/glTF)  ─┐
+                                 ├─► Blender: lay out rooms, add COL_* boxes,
+Our own Blender models          ─┘   name spawn points SPAWN_*, bake light (later)
+                                          │  File > Export > glTF 2.0 (.glb)
+                                          ▼
+                          (optional) gltf-transform: meshopt + WebP/KTX2
+                                          ▼
+                              web3d/assets/models/house.glb
+```
+
+Naming contract in `house.glb`: `COL_*` = invisible collision box, `SPAWN_MOSQ_*` = mosquito spawn point, `SPAWN_PLANE` = plane start, `LAMP_*` = mosquito attractor. The game reads these by name, so the house can change without code changes.
+
+### 7.4 Budgets
+
+| Asset | Triangles | Download |
+|---|---|---|
+| House (3 rooms, furnished) | ≤ 150k | ≤ 6 MB |
+| Plane | ≤ 15k | ≤ 400 KB |
+| Mosquito (instanced, up to 40) | ≤ 3k | in code |
+| **Whole game** | | **≤ 8 MB**, first frame in < 4 s on a normal connection |
+
+---
+
+## 8. Proposed folder layout
+
+```
+web3d/
+├── PROPOSAL.md          this document
+├── README.md            how to run and play
+├── index.html           canvas + HUD overlay; import map with cache busting
+├── vendor/three/        own copy of Three.js 0.187.0 (D-R2)
+├── style.css
+├── src/
+│   ├── main.js          boot, fixed-step loop (120 Hz physics, render every frame)
+│   ├── config.js        all tuning numbers (flight, mosquitoes, scoring)
+│   ├── game.js          state, rules, spawning, difficulty, lives, score
+│   ├── flight/
+│   │   ├── arcade.js    stage 1 flight model
+│   │   └── rigidbody.js stage 2 flight model (later)
+│   ├── controls.js      keyboard / mouse-aim / touch / gamepad → {pitch, roll, yaw, throttle, fire}
+│   ├── camera.js        chase camera, wall avoidance, fading
+│   ├── collision.js     spheres, rays, boxes, broad-phase grid
+│   ├── mosquitoAI.js    steering behaviours
+│   ├── house.js         load house.glb, read COL_/SPAWN_/LAMP_ nodes
+│   ├── hud.js           score, lives, streak, missile bar, off-screen target arrow (P1: speed, throttle, stall, crashes, aim circle)
+│   ├── house.js         the code-built two-storey house: rooms, stairs, furniture, lights; COL_ boxes from world bounds
+│   │                    (a Blender house.glb can replace it at P4 behind the same return value)
+│   ├── debug.js         ?debug: collision boxes and the plane's sphere
+│   └── render/          plane, mosquito, bullets, missiles, effects (ported from web/src/render3d); textures.js paints canvas textures
+│   (render/merge.js merges static meshes per material: 596 pieces -> 100 meshes, ~200 draw calls)
+├── tools/
+│   └── flight-check.js  scripted flight checks (section 11)
+├── serve.py             local server, port 8001, caching off
+└── assets/
+    ├── models/          house.glb, (plane.glb later)
+    ├── src/             .blend sources (not served)
+    └── CREDITS.md
+```
+
+---
+
+## 9. Separate repository or not?
+
+**Recommendation: same repository, new folder `web3d/`. Not a separate repo, for now.**
+
+| | Same repo, `web3d/` folder (**recommended**) | New repo (e.g. `MosquitoPatrol3D`) |
+|---|---|---|
+| Reuse of `web/` code (Three.js copy, plane, mosquito, effects, storage, fullscreen) | Direct: import or copy within one repo, one history | Copy over and lose the history; two places to fix bugs |
+| Hosting | One Pages site: current game at `/MosquitoPatrol/`, 3D game at `/MosquitoPatrol/3d/` (small change to `pages.yml`) | Its own Pages URL; separate workflow |
+| Issues, docs, proposals | One place; the story from 2D to 3D stays together | Split |
+| Repo size | Grows with `.glb`/`.blend` files. Git LFS 2.12.1 is installed, so large sources can go to LFS (D11) | Big binaries kept away from the 2D game |
+| Release independence | Both deploy together (can be split per folder in the workflow) | Fully independent |
+| Cost of changing our mind later | **Low**: `git filter-repo --subdirectory-filter web3d` makes a new repo with full history in minutes | Merging repos back is harder |
+
+**When to split:** if the 3D game becomes the main product and `web/` is frozen, or if the asset sources go past ~1 GB, or if other people join only for the 3D game.
+
+**Shared code:** at first, **copy** the render files from `web/src/render3d/` into `web3d/src/render/` and change them freely (the 3D game needs different camera handling and scale). Don't try to share live code between the two games until both are stable; that coupling would slow down the new game and risk breaking the live one.
+
+---
+
+## 10. Milestones
+
+| # | Milestone | Done when | Status |
+|---|---|---|---|
+| P0 | Approval | This proposal approved; D-R1, D-R2, D-A1 decided | ☑ 2026-12-20 (D-A1 stays open until P3) |
+| P1 | Fly in a box | `web3d/` serves; arcade flight in one code-built room with walls as `COL_` boxes; chase camera with wall avoidance; keyboard + mouse-aim; `?debug` shows collision boxes, plane sphere, FPS | ☑ 2026-12-20. Scripted checks pass (section 11); hand-flying with a real mouse and pointer lock still to try in Edge and Chrome |
+| P2 | Shoot mosquitoes | Gun (ray-tested bullets), mosquitoes with wander/attack/flee, score, lives, game over, restart, high score | ☐ |
+| P3 | Furnished room | Kenney furniture placed from a JSON layout; plane bumps and crashes; mosquitoes gather at lamps; reused detailed plane and mosquito models | ◐ code-built furniture in every room, bumps and crashes done (2026-12-20); Kenney models and mosquitoes still to do |
+| P4 | The home | Blender-built 3-room `house.glb` (living room, hallway, kitchen) with `COL_`, `SPAWN_`, `LAMP_` nodes; loading screen; off-screen mosquito marker | ◐ the layout exists in code (2026-12-20): two floors, 7 rooms and spaces, stairs. Still open: Blender version (only if the code-built look falls short), loading screen, mosquito marker |
+| P5 | Missiles and polish | Streak missiles in 3D; touch and gamepad controls; adaptive quality (from phase 2 M12); hosted at `/3d/` | ☐ |
+| P6 | Full flight model *(later)* | `rigidbody.js` behind the same interface, `?flight=full`, assist on by default | ☐ |
+| P7 | Lighting and looks *(later)* | Baked lightmaps, HDRI window views, fading furniture, sound | ☐ |
+
+P1 is the most important: **if flying around a room isn't fun, nothing else matters.** Spend time tuning it before adding mosquitoes.
+
+---
+
+## 11. Testing
+
+- Run locally: `python web3d/serve.py` (port 8001, caching off), then open `http://localhost:8001/`. Add `?debug` for collision boxes, the plane's sphere, FPS and draw calls.
+- **Scripted flight checks:** `web3d/tools/flight-check.js` pauses the game and steps the physics directly through six scenarios (straight into a wall, mouse-aim U-turn, 40 s waypoint circuit, keyboard loop, glancing a wall, stall). Paste it into the DevTools console. Twelve scenarios since the landing work (2026-12-20), including landing, stopping and taking off again, a touch-and-go, landing on the dining table and rolling off it, and a banked touch that must not count as a landing. First results on 2026-12-20: straight flight crashes and respawns; U-turn in 1.23 s using 1.6 m, height held within 1 cm; circuit 30 waypoints, no crashes, height 1.10–1.55 m; the loop hits the 2.7 m ceiling (a loop does not fit indoors); glancing the wall is one soft bump; the stall lasts 2.3 s and recovers; the camera never ends up inside a collision box.
+- Manual checklist per milestone (to be filled in at P1): flight feels responsive at 60 and 144 Hz; camera never shows the inside of a wall; no tunnelling through thin walls at top speed; bullets hit fast-moving mosquitoes; pointer lock enters and exits cleanly; touch stick works on a phone in landscape.
+- `?seed=` and a recorded-input replay (possible because physics is fixed-step) for repeatable bug reports.
+- Re-use the aiming-bot approach from the 2D balance work to tune mosquito counts and missile strength.
+
+---
+
+## 12. Decisions
+
+### Open
+
+| ID | Question | Options | Recommendation |
+|---|---|---|---|
+| D-R1 | Separate repo? | Same repo `web3d/` · new repo | **Same repo** (section 9) |
+| D-R2 | Share Three.js with `web/` or own copy? | Import from `../web/vendor/three/` · own copy in `web3d/vendor/` | **Own copy** (300 KB). Keeps `web3d/` self-contained so a later split is just a folder move |
+| D-E1 | Engine | Three.js · Babylon.js · Godot web export | **Three.js** (section 3) |
+| D-A1 | Model source | Code-built · CC0 downloads · Blender · paid | **Hybrid** (section 7.1): reuse code-built plane and mosquito; Kenney CC0 furniture; Blender for the house layout from P4 |
+| D-A2 | Install Blender now? | Now · at P4 · never | **At P4** (`winget install BlenderFoundation.Blender`), with the developer's OK |
+| D-F1 | Default control scheme on desktop | Mouse-aim · direct stick on keyboard | **Mouse-aim**: easiest for new players; direct control as an option |
+| D-F2 | Crashing into furniture | Bounce only · costs a life when hard | **Costs a life above ~3 m/s**, bounce below |
+| D-G1 | Godot version | Also make 3D · stays 2D | **Stays 2D**; the browser is the main version |
+
+### Made
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-20 | D-R1 = same repo, `web3d/` folder; D-R2 = own Three.js copy (0.187.0, same as `web/`); D-E1 = Three.js; D-F1 = mouse-aim default | Developer approved the proposal and asked to start P1 |
+| 2026-12-20 | Physics owns the orientation; the camera's smoothing is time-based (`1 - exp(-k dt)`), the physics is fixed-step | Same feel at any frame rate |
+| 2026-12-20 | The mouse-aim autopilot commands turns in **world** terms (heading and climb angle) and converts them into the plane's own pitch and yaw. It subtracts the turn the bank already gives, and scales pitch and yaw down together when either is past full stick | The first version (errors measured in the plane's own frame) climbed in every banked turn and orbited its targets |
+
+---
+
+## 13. Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Flying indoors is hard and frustrating | Players crash constantly | Slow speeds, generous auto-level, mouse-aim assist, soft bumps, large rooms first; tune P1 before anything else |
+| Camera clips into walls or loses the plane behind furniture | Can't see, motion sickness | Ray-cast camera pull-in, furniture fading, partial camera roll, FOV ≤ 80° |
+| Mosquitoes too small to find in a 3D house | Boring searching | Draw 6× real size, glow rim, off-screen marker, spawn them near the player's room |
+| Bullets pass through mosquitoes or walls at speed | Unfair misses or cheating through walls | Ray tests per step, fixed 120 Hz step |
+| House download too large | Slow start | Budgets (7.4); meshopt + WebP; load the first room first |
+| Asset licences | Legal trouble when hosting | CC0 only by default; every asset in `CREDITS.md` |
+| Blender learning curve | P4 slips | P1–P3 need no Blender; Kenney pieces snap together on a grid |
+| Full flight model is too realistic to be fun | Wasted work | Same interface, assist on by default, arcade stays as an option |
+
+---
+
+## 14. Environment snapshot (checked 2026-12-17)
+
+| Tool | Status | Needed for |
+|---|---|---|
+| Edge 158, Chrome 159 | installed | Testing |
+| Python 3.8.5 | installed | Local server |
+| Three.js 0.187.0 | vendored in `web/vendor/three/` | Rendering |
+| Git LFS 2.12.1 | installed | `.blend` and large texture sources (only if they grow) |
+| Blender | **not installed** | House layout from P4 (D-A2) |
+| Node.js | **not installed** | Optional: `gltf-transform` compression, Playwright tests |
+
+---
+
+## 15. Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-20 | **Start menu, three control schemes, first-person view, floor start** (developer's request). The game now opens on a title screen (Play / Settings / Controls; Pause shows Resume and Restart). The plane starts parked on the living-room floor with the throttle at zero and the player rolls and takes off (`spawn()` parks it; `spawnAir()` is the old mid-air start, used by the scripted checks; crashes also respawn on the floor). Control schemes (saved in `localStorage`, `src/settings.js`): **keyboard and mouse** (as before), **joystick** (gamepad through the Gamepad API, or an on-screen stick and throttle slider; the stick commands bank and climb angle, so letting go levels the plane) and **phone motion** (`DeviceOrientationEvent` with the iOS permission request, calibration, screen-rotation aware; pitch and roll from the tilt). Keys work in every scheme. Settings: camera, pull-back pitch direction (replaces `KEYS_CFG.invertPitch`), mouse and tilt sensitivity, help line. **First-person view** (key V, button, or gamepad Y): eye 4.5 cm behind and 5.8 cm above the plane's centre, so the top wing, cowl and propeller show; near plane 5 mm, fov 80°. New files: `settings.js`, `menu.js`, `motion.js`, `gamepad.js`, `touch.js`. Bug found while testing: with the mouse active, nose-up keys did nothing on the ground; fixed. Checked in the browser pane: take-off from the floor with each scheme (new scenarios in `flight-check.js`), all older scenarios unchanged, no console errors. **Not tried:** a real phone (the motion sensor and the on-screen stick on a touch screen were driven by faked values and mouse clicks), a physical gamepad, iOS |
+| 2026-12-20 | **Bigger house with an upper floor and stairs** (developer's request). `src/room.js` replaced by `src/house.js`; `ROOM` config replaced by `HOUSE`. 14 × 10 m. Ground floor (2.7 m): living room and dining room (open to each other), hall with the stairs and front door, kitchen with counters, fridge and island; an interior wall with two 2.2 m archways, and a doorway between hall and kitchen. Stairs: 15 steps of 0.2 × 0.28 m along the hall's north wall, under a 4.4 × 2.0 m opening in the slab (so the plane can climb through), banister, railing round the opening upstairs. Upper floor (2.6 m): landing with armchair, bookshelf and plant; bedroom (bed, nightstands with lamp, wardrobe, rug); playroom (desk with chair, open toy shelf, toy blocks, ball); doorways between all three. Windows on every outside wall; six lamps. Furniture is built around its own origin and placed with quarter-turns; collision boxes come from each solid piece's world bounds (173 boxes), then static meshes are merged per material (`src/render/merge.js`): 1,024 → 200 draw calls, 35k triangles. Ambient ground colour lightened so ceilings are no longer brown. Flight check updated to use `house.landmarks`: new whole-house tour (90 s through both floors, up and down the stairwell: 3 laps, no crashes), ground-floor circuit (5 laps, no crashes), landing on the upper floor and taking off, and a sanity check of the boxes and the spawn point; all earlier scenarios give the same results |
+| 2026-12-20 | **Landing and take-off.** Bug found first (reported by the developer: after landing the plane could not take off): each physics step in contact with the floor counted as a new bump and cut speed by 25%, so a plane rolling below stall speed with its nose pushed down ground to 0.15 m/s in a quarter of a second (19 bumps) and full throttle could not recover it. Fixes: (1) a ground mode in `flight/arcade.js` (`land`, `stepGround`, `leaveGround`; tuning in `GROUND`); `main.js` decides touch-down (`canLand`, `touchDown`) and keeps the plane supported with a ray down each step (`keepSupported`); (2) only a real knock (into-surface speed > `IMPACT.bumpMin` 0.25 m/s) costs speed, a scrape doesn't; (3) mouse aim returns to level on touch-down, so take-off is a deliberate "aim up"; HUD line shows "LANDED · W for more speed" or "LANDED · aim up (or ↓) to take off"; (4) the model sits lower so the tyres touch the surface; (5) camera arm slope limited (`CAMERA.armMinY/armMaxY`) and level heading used on the ground, because after a stall that ended on the floor the camera tried to sit under the floor and was squeezed to 4 cm from the plane. Flight check now has 12 scenarios (new: land at idle, stop and take off again; touch-and-go; land on the dining table and roll off its edge; banked touch is not a landing); all pass, camera at least 0.8 m from the plane in every one. Live check in the browser pane: landed, stopped, W then mouse up, airborne with no crash |
+| 2026-12-20 | Plane made smaller twice at the developer's request: wingspan 0.35 → 0.245 → 0.1225 m, collision sphere 0.12 → 0.085 → 0.0425 m; camera distance unchanged, so the plane looks smaller on screen. Keyboard pitch inverted, flight-stick style (Down arrow = nose up; `KEYS_CFG.invertPitch`). New flight check: full speed at a 6 cm table leg and the 4 cm pendant cord; both stop the plane, so the smaller sphere does not tunnel through thin furniture. The developer has flight-dynamics bugs to report; they come next |
+| 2026-12-20 | **P1 implemented** in `web3d/`: `index.html` (import map with cache busting, same scheme as `web/`), `src/main.js` (120 Hz fixed step with interpolation, start/pause overlay, pointer lock, crash and respawn, `R` reset), `src/flight/arcade.js`, `src/controls.js` (mouse-aim autopilot + direct keys), `src/camera.js` (chase camera, ray-clamped against the collision boxes, watches the wreck during a crash), `src/collision.js` (boxes in a 1 m grid; sphere and ray queries), `src/room.js` (8 × 6 × 2.7 m living room: TV wall, window with curtains, sofa, coffee table you can fly under, dining table with four chairs, pendant and floor lamps, bookshelf, plant, door; 40-odd `COL_` boxes), `src/render/plane.js` (biplane ported from `web/`, scaled to 0.35 m), `src/hud.js`, `src/debug.js`, `serve.py`, `tools/flight-check.js`. Tuning after the checks: pitch rate 115 → 140°/s, autopilot turn limit 3.4 rad/s, spawn moved to (−2.6, 1.45, 0). Measured in the browser pane: 267 draw calls, 14k triangles, no console errors. Not yet tried: a real mouse with pointer lock, Chrome, touch |
+| 2026-12-17 | First draft: goals, camera, flight dynamics (arcade now, rigid body later), 3D gameplay, model sources with starter downloads, repo recommendation, milestones P0–P7 |

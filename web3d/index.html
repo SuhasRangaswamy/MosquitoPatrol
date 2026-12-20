@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mosquito Patrol 3D</title>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Cache busting, same scheme as web/index.html: every module URL gets a version, so a browser
+  // never mixes old and new files. On localhost the version changes on every load; elsewhere bump BUILD.
+  (function () {
+    var BUILD = '2026-12-20a';
+    var v = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? String(Date.now()) : BUILD;
+    var mods = ['main', 'config', 'controls', 'camera', 'collision', 'house', 'hud', 'debug', 'fullscreen',
+      'flight/arcade', 'render/plane', 'render/style', 'render/textures', 'render/merge', 'settings', 'motion', 'gamepad', 'touch', 'menu'];
+    var imports = { three: new URL('vendor/three/three.module.js', location.href).href + '?v=' + v };
+    mods.forEach(function (m) {
+      var u = new URL('src/' + m + '.js', location.href).href;
+      imports[u] = u + '?v=' + v;
+    });
+    var map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports: imports });
+    document.head.appendChild(map);
+    window.__entry = imports[new URL('src/main.js', location.href).href];
+  })();
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <div id="hud-flight">
+    <div class="hud-row"><span class="hud-label">SPEED</span><span id="hud-speed">0.0</span> m/s</div>
+    <div class="hud-row"><span class="hud-label">THROTTLE</span><span class="bar"><span id="hud-throttle"></span></span></div>
+    <div class="hud-row" id="hud-stall">STALL</div>
+  </div>
+  <div id="hud-right"><span class="hud-label">CRASHES</span> <span id="hud-crashes">0</span></div>
+  <div id="aim" aria-hidden="true"></div>
+  <div id="nose" aria-hidden="true"></div>
+  <div id="flash"></div>
+  <div id="debug-text"></div>
+  <div id="help"></div>
+</div>
+
+<div id="touch" class="hidden">
+  <div id="stick"><div id="stick-knob"></div></div>
+  <div id="slider" title="Throttle"><div id="slider-fill"></div><span>THR</span></div>
+  <div id="touch-buttons">
+    <button id="btn-pause" type="button" aria-label="Pause">&#10074;&#10074;</button>
+    <button id="btn-view" type="button">View</button>
+    <button id="btn-cal" type="button">Calibrate</button>
+    <button id="btn-reset" type="button">Reset</button>
+  </div>
+</div>
+
+<div id="menu">
+  <div id="menu-title">Mosquito Patrol 3D</div>
+
+  <div id="menu-main" class="screen">
+    <div id="menu-sub"></div>
+    <button id="menu-play" type="button" class="primary">Play</button>
+    <button id="menu-open-settings" type="button">Settings</button>
+    <button id="menu-open-controls" type="button">Controls</button>
+    <button id="menu-restart" type="button" class="hidden">Restart on the floor</button>
+  </div>
+
+  <div id="menu-settings" class="screen hidden">
+    <h2>Settings</h2>
+    <div class="row"><label>Camera</label><div id="set-view" class="seg"></div></div>
+    <div class="row"><label for="set-pull">Pitch</label><label class="check"><input id="set-pull" type="checkbox"> Pull back = nose up (flight stick)</label></div>
+    <div class="row"><label for="set-mouse">Mouse sensitivity</label><input id="set-mouse" type="range" min="0.4" max="2.5" step="0.1"></div>
+    <div class="row"><label for="set-tilt">Phone tilt sensitivity</label><input id="set-tilt" type="range" min="0.5" max="2.5" step="0.1"></div>
+    <div class="row"><label for="set-help">Key hints</label><label class="check"><input id="set-help" type="checkbox"> Show the help line while flying</label></div>
+    <button type="button" class="menu-back">Back</button>
+  </div>
+
+  <div id="menu-controls" class="screen hidden">
+    <h2>Controls</h2>
+    <div id="scheme-cards"></div>
+    <div id="scheme-status"></div>
+    <button id="btn-enable-motion" type="button" class="hidden">Enable motion sensor</button>
+    <div id="scheme-keys"></div>
+    <button type="button" class="menu-back">Back</button>
+  </div>
+</div>
+
+<button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)">
+  <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+</button>
+<div id="loading"><div id="loading-label">Loading&hellip;</div></div>
+<script>var t = document.createElement("script"); t.type = "module"; t.src = window.__entry; document.body.appendChild(t);</script>
+</body>
+</html>

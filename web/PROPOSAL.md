@@ -19,6 +19,8 @@ Ship a browser version of Mosquito Patrol that plays the same as the Godot proto
 
 **Phase 2 (after the first release):** replace the flat shapes with detailed 3D models of the plane, the mosquitoes and the house, rendered in the browser. Gameplay stays the same. See section 10.
 
+**Phase 3 (proposed 2026-12-17):** true 3D gameplay, with a chase camera following the plane through a multi-room home and flight dynamics. Planned separately in `web3d/PROPOSAL.md`.
+
 ---
 
 ## 2. Development environment (checked 2026-12-06)

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web3d",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["web3d/serve.py", "8001"],
+      "port": 8001
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["web/serve.py", "8000"],
+      "port": 8000
+    }
+  ]
+}

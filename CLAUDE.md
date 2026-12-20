@@ -31,6 +31,8 @@ Testing is manual: see the checklist in `docs/08-tuning-and-extending.md` §8.4.
 
 `web/` holds the browser port (Edge/Chrome target). Its plan is `web/PROPOSAL.md`, a living document: update its status table, decision log and environment snapshot as the work progresses.
 
+`web3d/` holds the true-3D version in progress (free flight through a house with a chase camera; Three.js, plain JS, no build step, units in metres). Its plan is `web3d/PROPOSAL.md`, kept the same way. It is self-contained (own Three.js copy) and shares no live code with `web/`. Run it with `python web3d/serve.py` (port 8001); `web3d/tools/flight-check.js` runs scripted flight checks in the page.
+
 ## Docs
 
 `docs/` holds detailed developer documentation (architecture, state machines, game logic numbers, entities, input/collision, rendering, decision trees, tuning). Start at `docs/README.md`. The docs cite `file:line` references; if you change a script, update the affected line references in `docs/` so they don't drift.
