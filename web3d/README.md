@@ -2,7 +2,7 @@
 
 The true-3D version of Mosquito Patrol: fly the toy plane through a house with the camera following behind it. The plan and its progress are in [PROPOSAL.md](PROPOSAL.md).
 
-**Current state: milestone P1, flight test.** Fly through a two-storey house without crashing. There are no mosquitoes yet; they come in P2.
+**Current state: milestones P1 (flight) and the first part of P2 (shooting).** Fly through a two-storey house and shoot the mosquitoes. There are no lives and no game over yet: touching the house only bumps the plane, and the score just counts up (best score is saved).
 
 The house is 14 × 10 m. Downstairs: living room, dining room, kitchen and the hall with the stairs. Upstairs: a landing round the stairwell, a bedroom and a playroom. Fly up through the opening above the stairs to reach the upper floor.
 
@@ -61,7 +61,15 @@ Hold the phone in landscape like a steering wheel: tilt left / right to bank, ti
 
 The keyboard keys work in every scheme and win while held.
 
-Hitting furniture slowly bounces the plane off; hitting anything at 2.2 m/s or more is a crash, and the plane starts again after a moment.
+Hitting furniture or a wall just bumps the plane: it bounces off and loses some speed. Nothing ends the game, so you can always carry on.
+
+## Shooting
+
+Hold **Space** or the **left mouse button** (gamepad **A** / **X**, or the on-screen **FIRE** button) to fire; the gun shoots about 9 rounds a second along the plane's nose (the yellow cross). Bullets stop at walls and furniture. Settings has an **Auto-fire** switch (on by default on touch-only devices).
+
+Mosquitoes wander through both floors, up and down the stairwell; some dart away when the plane gets within a metre. Each one you hit is **+10**. Killed mosquitoes are replaced after a moment, and the number grows from 6 to 14 over the first three or four minutes. A red ring marks the nearest mosquito (with its distance); when it is off screen an arrow at the screen edge points toward it.
+
+Beginner mode bends your bullets slightly toward a mosquito that is close to the nose line; Advanced mode has no aim assist.
 
 **Landing:** come down gently, wings roughly level and nose not diving, onto any flat top: the floor, the dining table, the sofa seat. The plane rolls on its wheels; throttle (W / S) sets its speed and the mouse or A / D steer. To take off, get to 1.6 m/s (W) and aim up, or hold ↓. Rolling off the edge of a table drops it back into flight.
 
@@ -80,5 +88,7 @@ Hitting furniture slowly bounces the plane off; hitting anything at 2.2 m/s or m
 | `src/house.js` | The code-built two-storey house: rooms, stairs, furniture, lights and their `COL_` boxes |
 | `src/render/merge.js` | Merges the house's static meshes per material (fewer draw calls) |
 | `src/render/plane.js` | The toy biplane model |
-| `src/hud.js`, `src/debug.js` | HUD and the `?debug` view |
+| `src/mosquitoes.js`, `src/gun.js` | Mosquito wandering / fleeing and the hit test; bullets, sparks, kills |
+| `src/render/mosquito.js`, `src/render/shots.js` | Instanced mosquito model, bullets and particles |
+| `src/hud.js`, `src/debug.js` | HUD (score, target marker) and the `?debug` view |
 | `tools/flight-check.js` | Scripted flight checks: paste into the DevTools console |

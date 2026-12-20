@@ -5,13 +5,17 @@
 // Physics runs at a fixed PHYSICS.hz with an accumulator; rendering interpolates between the last two
 // physics states, so flight is the same on 60 Hz and 144 Hz screens.
 import * as THREE from 'three';
-import { PHYSICS, FLIGHT, IMPACT, CAMERA, GROUND } from './config.js';
+import { PHYSICS, FLIGHT, IMPACT, CAMERA, GROUND, MOSQUITO } from './config.js';
 import { settings, set, onSettingsChange } from './settings.js';
 import { ArcadeFlight } from './flight/arcade.js';
 import { Controls } from './controls.js';
 import { ChaseCamera } from './camera.js';
 import { createHouse } from './house.js';
 import { createPlane } from './render/plane.js';
+import { createMosquitoes } from './render/mosquito.js';
+import { createBullets, createParticles } from './render/shots.js';
+import { Swarm } from './mosquitoes.js';
+import { Gun } from './gun.js';
 import { Hud } from './hud.js';
 import { Menu } from './menu.js';
 import { Motion } from './motion.js';
@@ -39,6 +43,10 @@ scene.add(house.group);
 const plane = createPlane();
 scene.add(plane);
 plane.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+const swarm = new Swarm(house.colliders);
+const gun = new Gun(house.colliders, swarm);
+const mosquitoView = createMosquitoes(), bulletView = createBullets(), particleView = createParticles();
+scene.add(mosquitoView, bulletView, particleView);
 
 const flight = new ArcadeFlight();
 const controls = new Controls(window);
@@ -50,10 +58,13 @@ const debugView = debug ? createDebugView(scene, house.colliders) : null;
 initFullscreen(document.getElementById('fullscreen'));
 
 // ---- game state ----
+const HS_KEY = 'mosquitoPatrol3d.highScore';
+const loadBest = () => { try { return +localStorage.getItem(HS_KEY) || 0; } catch { return 0; } };
 const S = {
   mode: 'menu',            // menu | flying | paused
-  crashed: 0,              // seconds left of the crash fall; 0 = flying normally
-  crashes: 0,
+  score: 0,
+  kills: 0,
+  best: loadBest(),
   bumps: 0,
   landings: 0,
   spin: new THREE.Vector3(),
@@ -79,12 +90,28 @@ function spawn(air = false) {
   }
   controls.aimAlong(flight.forward);
   controls.mouseActive = true;
-  S.crashed = 0;
   prevPos.copy(flight.position);
   prevQ.copy(flight.orientation);
   chase.snap(flight.position, levelForward(), house.colliders);
 }
 spawn();
+
+// A fresh game: plane on the floor, new mosquitoes, score back to zero.
+function newGame() {
+  spawn();
+  swarm.clear(); gun.clear();
+  S.score = 0; S.kills = 0;
+  swarm.update(0, flight.position);
+}
+gun.onKill = () => {
+  S.kills++;
+  S.score += MOSQUITO.points;
+  if (S.score > S.best) {
+    S.best = S.score;
+    try { localStorage.setItem(HS_KEY, String(S.best)); } catch { /* not saved */ }
+  }
+};
+newGame();
 
 // ---- collisions with the house ----
 const tmpV = new THREE.Vector3();
@@ -98,7 +125,6 @@ function collide() {
     const n = hit.normal;
     flight.position.addScaledVector(n, hit.depth);
     const into = -flight.velocity.dot(n);
-    if (into >= IMPACT.crashSpeed) { crash(into, hit.box.name); return; }
     if (!(n.y > 0.7 && !flight.onGround && canLand() && touchDown())) {
       if (into > 0) bump(n, into);
     }
@@ -149,38 +175,15 @@ function bump(n, into) {
   if (controls.aimDir.dot(n) < -0.2) controls.aimAlong(flight.forward);
 }
 
-function crash(into, what) {
-  S.crashed = IMPACT.crashTime;
-  flight.onGround = false;
-  S.crashes++;
-  S.spin.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(8);
-  flight.velocity.multiplyScalar(-0.25);
-  hud.flash();
-  if (debug) console.info(`Crash into ${what} at ${into.toFixed(2)} m/s`);
-}
-
-// The wreck tumbles and falls, then the plane is parked on the floor again.
-function stepWreck(dt) {
-  flight.velocity.y -= FLIGHT.gravity * dt;
-  flight.position.addScaledVector(flight.velocity, dt);
-  flight.orientation.premultiply(tmpQ.setFromAxisAngle(tmpV.copy(S.spin).normalize(), S.spin.length() * dt)).normalize();
-  flight.updateAxes();
-  const hit = house.colliders.sphere(flight.position, FLIGHT.radius);
-  if (hit) {
-    flight.position.addScaledVector(hit.normal, hit.depth);
-    flight.velocity.multiplyScalar(0.3);
-    S.spin.multiplyScalar(0.5);
-  }
-  S.crashed -= dt;
-  if (S.crashed <= 0) spawn();
-}
-
 function physicsStep() {
   prevPos.copy(flight.position);
   prevQ.copy(flight.orientation);
-  if (S.crashed > 0) { stepWreck(STEP); return; }
   flight.step(STEP, controls.update(STEP, flight));
   collide();
+  // Shooting: hold fire (or auto-fire); the beginner gun bends a little toward mosquitoes near the nose line.
+  gun.trigger(STEP, controls.firing || settings.autoFire, flight, settings.flightMode === 'beginner');
+  gun.step(STEP);
+  swarm.update(STEP, flight.position);
 }
 
 // ---- cameras ----
@@ -225,7 +228,7 @@ function orbit(now) {
 }
 
 // ---- menu, pause, pointer lock ----
-const menu = new Menu({ play: start, restart: () => { spawn(); start(); }, motion, pad });
+const menu = new Menu({ play: start, restart: () => { newGame(); start(); }, motion, pad });
 const touch = new TouchUI({
   onThrottle: (v) => { controls.throttle = v; },
   onView: toggleView,
@@ -237,14 +240,14 @@ controls.inputs = { motion, pad, touch };
 
 const HELP = {
   beginner: {
-    keyboard: '<b>Mouse</b> steer &nbsp; <b>W / S</b> throttle &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> nose up / down &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>H</b> hide &nbsp; <b>Esc</b> pause',
-    joystick: '<b>Left stick</b> bank and climb &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> or View button: view &nbsp; <b>Start</b> pause',
-    motion: '<b>Tilt the phone</b> to steer &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> sets the neutral pose &nbsp; <b>View</b> button: change view',
+    keyboard: '<b>Mouse</b> steer &nbsp; <b>Space</b> / click fire &nbsp; <b>W / S</b> throttle &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> nose up / down &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>H</b> hide &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> bank and climb &nbsp; <b>A</b> / FIRE: shoot &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> or View button: view &nbsp; <b>Start</b> pause',
+    motion: '<b>Tilt the phone</b> to steer &nbsp; <b>FIRE</b> button: shoot &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> sets the neutral pose &nbsp; <b>View</b> button: change view',
   },
   advanced: {
-    keyboard: '<b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> pitch &nbsp; <b>Q / E</b> yaw &nbsp; <b>W / S</b> throttle &nbsp; <b>Mouse</b> roll + pitch &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>Esc</b> pause',
-    joystick: '<b>Left stick</b> roll + pitch &nbsp; <b>LB / RB</b> or rudder slider: yaw &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> view &nbsp; <b>Start</b> pause',
-    motion: '<b>Tilt the phone</b> roll + pitch &nbsp; <b>Rudder slider</b> yaw &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> neutral pose',
+    keyboard: '<b>Space</b> / click fire &nbsp; <b>A / D</b> roll &nbsp; <b>\u2193 / \u2191</b> pitch &nbsp; <b>Q / E</b> yaw &nbsp; <b>W / S</b> throttle &nbsp; <b>Mouse</b> roll + pitch &nbsp; <b>V</b> view &nbsp; <b>R</b> floor &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> roll + pitch &nbsp; <b>A</b> / FIRE: shoot &nbsp; <b>LB / RB</b> or rudder slider: yaw &nbsp; <b>RT / LT</b> or slider: throttle &nbsp; <b>Y</b> view &nbsp; <b>Start</b> pause',
+    motion: '<b>Tilt the phone</b> roll + pitch &nbsp; <b>FIRE</b> button: shoot &nbsp; <b>Rudder slider</b> yaw &nbsp; <b>Slider</b> throttle &nbsp; <b>Calibrate</b> neutral pose',
   },
 };
 
@@ -351,20 +354,23 @@ function frame(now) {
   renderQ.slerpQuaternions(prevQ, flight.orientation, alpha);
   plane.position.copy(renderPos);
   plane.quaternion.copy(renderQ);
-  plane.userData.update(S.mode === 'flying' ? dt : 0, controls.throttle, S.crashed <= 0);
+  plane.userData.update(S.mode === 'flying' ? dt : 0, controls.throttle, true);
   renderFwd.set(1, 0, 0).applyQuaternion(renderQ);
   renderUp.set(0, 1, 0).applyQuaternion(renderQ);
 
   if (S.mode === 'menu') orbit(now);
   else if (S.mode === 'flying') {
-    if (S.crashed > 0) chase.watch(renderPos);
-    else if (settings.view === 'fpv') firstPerson();
+    if (settings.view === 'fpv') firstPerson();
     else {
       // On the ground the plane sits tail-down; the camera follows the level heading instead.
       if (flight.onGround) renderFwd.set(Math.cos(flight.heading), 0, -Math.sin(flight.heading));
       chase.update(dt, renderPos, renderFwd, renderUp, flight.speed, house.colliders);
     }
   }
+  gun.updateParticles(dt);
+  mosquitoView.userData.update(swarm.list);
+  bulletView.userData.update(gun.bullets);
+  particleView.userData.update(gun.particles);
   renderer.render(scene, camera);
 
   renderFwd.set(1, 0, 0).applyQuaternion(renderQ);
@@ -372,9 +378,9 @@ function frame(now) {
   nosePoint.copy(renderPos).addScaledVector(renderFwd, 8);
   touch.setThrottle(controls.throttle);
   hud.update({
-    speed: flight.speed, throttle: controls.throttle, stalled: flight.stalled && S.crashed <= 0, crashes: S.crashes,
-    ground: S.crashed > 0 || !flight.onGround ? null : flight.speed < GROUND.takeoffSpeed ? 'slow' : 'ready',
-    camera, aimPoint, nosePoint, showMarkers: S.mode === 'flying' && S.crashed <= 0, mouseAim: controls.mouseActive && settings.scheme === 'keyboard',
+    speed: flight.speed, throttle: controls.throttle, stalled: flight.stalled, score: S.score, best: S.best, target: swarm.nearest(renderPos)?.pos ?? null,
+    ground: !flight.onGround ? null : flight.speed < GROUND.takeoffSpeed ? 'slow' : 'ready',
+    camera, aimPoint, nosePoint, showMarkers: S.mode === 'flying', mouseAim: controls.mouseActive && settings.scheme === 'keyboard',
   });
   if (debugView) {
     debugView.update(renderPos);
@@ -382,7 +388,7 @@ function frame(now) {
     const p = flight.position;
     hud.debug(`${flight.onGround ? 'ON GROUND' : 'flying'}  landings ${S.landings}  ${settings.flightMode}/${settings.scheme}/${settings.view}\n${fps.toFixed(0)} fps  ${info.calls} calls  ${info.triangles} tris\n` +
       `pos ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}  speed ${flight.speed.toFixed(2)}\n` +
-      `bank ${(flight.bank * 180 / Math.PI).toFixed(0)}°  bumps ${S.bumps}  camera arm cut ${(chase.blocked * 100).toFixed(0)}%`);
+      `bank ${(flight.bank * 180 / Math.PI).toFixed(0)}°  bumps ${S.bumps}  mosquitoes ${swarm.list.length}  kills ${S.kills}  camera arm cut ${(chase.blocked * 100).toFixed(0)}%`);
   }
 }
 
@@ -392,6 +398,6 @@ requestAnimationFrame(frame);
 
 // Handles for DevTools and automated checks. spawn() parks the plane on the floor; spawnAir() starts it flying.
 window.__sim = {
-  THREE, flight, controls, chase, house, state: S, spawn, spawnAir: () => spawn(true), physicsStep, setMode, camera, renderer,
+  THREE, flight, controls, chase, house, state: S, spawn, newGame, swarm, gun, spawnAir: () => spawn(true), physicsStep, setMode, camera, renderer,
   settings, set, motion, pad, touch, menu, start, pause, applyView, toggleView,
 };

@@ -12,7 +12,7 @@
     var BUILD = '2026-12-20a';
     var v = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? String(Date.now()) : BUILD;
     var mods = ['main', 'config', 'controls', 'camera', 'collision', 'house', 'hud', 'debug', 'fullscreen',
-      'flight/arcade', 'render/plane', 'render/style', 'render/textures', 'render/merge', 'settings', 'motion', 'gamepad', 'touch', 'menu'];
+      'flight/arcade', 'render/plane', 'render/style', 'render/textures', 'render/merge', 'render/mosquito', 'render/shots', 'mosquitoes', 'gun', 'settings', 'motion', 'gamepad', 'touch', 'menu'];
     var imports = { three: new URL('vendor/three/three.module.js', location.href).href + '?v=' + v };
     mods.forEach(function (m) {
       var u = new URL('src/' + m + '.js', location.href).href;
@@ -35,7 +35,11 @@
     <div class="hud-row"><span class="hud-label">THROTTLE</span><span class="bar"><span id="hud-throttle"></span></span></div>
     <div class="hud-row" id="hud-stall">STALL</div>
   </div>
-  <div id="hud-right"><span class="hud-label">CRASHES</span> <span id="hud-crashes">0</span></div>
+  <div id="hud-right">
+    <div><span class="hud-label">SCORE</span> <span id="hud-score">0</span></div>
+    <div class="small"><span class="hud-label">BEST</span> <span id="hud-best">0</span></div>
+  </div>
+  <div id="target" class="hidden"><div id="target-arrow"></div><div id="target-ring"></div><div id="target-dist"></div></div>
   <div id="aim" aria-hidden="true"></div>
   <div id="nose" aria-hidden="true"></div>
   <div id="flash"></div>
@@ -45,6 +49,7 @@
 
 <div id="touch" class="hidden">
   <div id="stick"><div id="stick-knob"></div></div>
+  <button id="btn-fire" type="button" aria-label="Fire">FIRE</button>
   <div id="rudder" class="hidden" title="Rudder (yaw)"><div id="rudder-knob"></div><span>RUDDER</span></div>
   <div id="slider" title="Throttle"><div id="slider-fill"></div><span>THR</span></div>
   <div id="touch-buttons">
@@ -72,6 +77,7 @@
     <div class="row"><label for="set-pull">Pitch</label><label class="check"><input id="set-pull" type="checkbox"> Pull back = nose up (flight stick)</label></div>
     <div class="row"><label for="set-mouse">Mouse sensitivity</label><input id="set-mouse" type="range" min="0.4" max="2.5" step="0.1"></div>
     <div class="row"><label for="set-tilt">Phone tilt sensitivity</label><input id="set-tilt" type="range" min="0.5" max="2.5" step="0.1"></div>
+    <div class="row"><label for="set-auto">Gun</label><label class="check"><input id="set-auto" type="checkbox"> Auto-fire (shoot continuously)</label></div>
     <div class="row"><label for="set-help">Key hints</label><label class="check"><input id="set-help" type="checkbox"> Show the help line while flying</label></div>
     <button type="button" class="menu-back">Back</button>
   </div>

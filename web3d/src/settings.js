@@ -17,6 +17,7 @@ const DEFAULTS = {
   pullBack: true,           // pull back (down arrow / stick down) = nose up, like a real flight stick
   mouseSens: 1,             // multiplier for mouse-aim
   tiltSens: 1,              // multiplier for phone motion (higher = less tilt needed)
+  autoFire: touchOnly,      // the gun fires by itself (default on a touch-only device, where holding a button is awkward)
   showHelp: true,           // the key reminder line at the bottom
 };
 

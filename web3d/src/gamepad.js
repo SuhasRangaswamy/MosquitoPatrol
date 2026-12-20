@@ -2,7 +2,7 @@
 // pads). Poll once per frame with poll(); buttons report edges through pressed().
 //
 //   Left stick   pitch and roll          LB / RB   rudder          LT / RT or D-pad up/down   throttle
-//   Y / triangle camera view             Start     pause           Back / Select              reset to the floor
+//   A / X (cross, square) fire            Y / triangle camera view             Start     pause           Back / Select              reset to the floor
 const DEADZONE = 0.12;
 
 const dz = (v) => {
@@ -39,6 +39,8 @@ export class Pad {
     this.now = pad.buttons.map((x) => !!(x && x.pressed));
     return this;
   }
+
+  held(i) { return !!this.now[i]; }
 
   // True once when the button goes down (0 A, 3 Y, 8 Back, 9 Start).
   pressed(i) { return !!this.now[i] && !this.prev[i]; }

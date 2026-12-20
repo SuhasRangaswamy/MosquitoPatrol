@@ -25,11 +25,11 @@ const SCHEME_INFO = {
     keys: {
       beginner: [['Mouse', 'steer (the plane flies toward the circle); on the ground it steers the wheels'], ['W / S', 'throttle up / down'],
         ['A / D or ← / →', 'roll (and steer on the ground)'], ['↓ / ↑', 'nose up / nose down (flight-stick style)'],
-        ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause'], ['Rudder', 'automatic']],
+        ['Space or left click', 'fire (hold for rapid fire)'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause'], ['Rudder', 'automatic']],
       advanced: [['A / D or ← / →', 'roll left / right (and steer on the ground)'], ['↓ / ↑', 'pitch: ↓ pulls the nose up'],
         ['Q / E', 'yaw (rudder) left / right (and steer on the ground)'], ['W / S', 'throttle up / down'],
         ['Mouse', 'roll (left / right) and pitch (down = pull back), springs back to centre'],
-        ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
+        ['Space or left click', 'fire (hold for rapid fire)'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
     },
   },
   joystick: {
@@ -40,11 +40,11 @@ const SCHEME_INFO = {
     },
     keys: {
       beginner: [['Left stick', 'bank (left / right) and climb (pull back) or dive (push forward)'],
-        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
-        ['On screen', 'joystick on the left, throttle slider on the right'], ['Rudder', 'automatic']],
+        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'joystick on the left, throttle slider and FIRE on the right'], ['Rudder', 'automatic']],
       advanced: [['Left stick', 'roll (left / right) and pitch (pull back = nose up)'], ['LB / RB', 'yaw (rudder)'],
-        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
-        ['On screen', 'stick on the left, throttle on the right, rudder slider at the bottom']],
+        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'stick on the left, throttle and FIRE on the right, rudder slider at the bottom']],
     },
   },
   motion: {
@@ -55,9 +55,9 @@ const SCHEME_INFO = {
     },
     keys: {
       beginner: [['Tilt left / right', 'bank and turn'], ['Top edge toward you', 'nose up'], ['Top edge away', 'nose down'],
-        ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'], ['Rudder', 'automatic']],
+        ['FIRE button', 'shoot'], ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'], ['Rudder', 'automatic']],
       advanced: [['Tilt left / right', 'roll'], ['Top edge toward you / away', 'pitch up / down'], ['Rudder slider', 'yaw'],
-        ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
+        ['FIRE button', 'shoot'], ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
     },
   },
 };
@@ -94,7 +94,7 @@ export class Menu {
     $('menu-restart').classList.toggle('hidden', !paused);
     this.subtitle.textContent = paused
       ? 'Paused. Your plane is waiting where you left it.'
-      : 'Your plane is parked on the living-room floor. Build up speed, then pull up to take off.';
+      : 'Mosquitoes have got into the house! Your plane is parked on the living-room floor: build up speed, take off and shoot them.';
     this.el.classList.remove('hidden');
     this.go('main');
   }
@@ -122,6 +122,7 @@ export class Menu {
     };
     seg('set-view', 'view', [['chase', 'Behind the plane'], ['fpv', 'First person']]);
     $('set-pull').addEventListener('change', (e) => set('pullBack', e.target.checked));
+    $('set-auto').addEventListener('change', (e) => set('autoFire', e.target.checked));
     $('set-help').addEventListener('change', (e) => set('showHelp', e.target.checked));
     $('set-mouse').addEventListener('input', (e) => set('mouseSens', +e.target.value));
     $('set-tilt').addEventListener('input', (e) => set('tiltSens', +e.target.value));
@@ -160,6 +161,7 @@ export class Menu {
     for (const b of document.querySelectorAll('#set-view button')) b.classList.toggle('on', b.dataset.value === settings.view);
     $('set-pull').checked = settings.pullBack;
     $('set-help').checked = settings.showHelp;
+    $('set-auto').checked = settings.autoFire;
     $('set-mouse').value = settings.mouseSens;
     $('set-tilt').value = settings.tiltSens;
     for (const c of document.querySelectorAll('#scheme-cards .card')) c.classList.toggle('on', c.dataset.scheme === settings.scheme);

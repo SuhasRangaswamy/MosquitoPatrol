@@ -48,16 +48,19 @@ export class Controls {
     this.enabled = false;
     this.inputs = { motion: null, pad: null, touch: null };   // set by main.js
     this.analogIn = { pitch: 0, roll: 0, yaw: 0, throttleRate: 0 };
+    this.mouseButton = false;           // left mouse button held (keyboard scheme)
     this.mouseStick = { x: 0, y: 0 };   // advanced mode: the mouse is a spring-loaded stick
     this.out = { pitch: 0, roll: 0, yaw: 0, steer: 0, liftOff: false, throttle: this.throttle, autoLevel: false };
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.down.add(e.code);
-      if (e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.code.startsWith('Arrow') || (e.code === 'Space' && this.enabled)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
-    window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('blur', () => { this.down.clear(); this.mouseButton = false; });
+    target.addEventListener('mousedown', (e) => { if (e.button === 0 && this.enabled && settings.scheme === 'keyboard') this.mouseButton = true; });
+    target.addEventListener('mouseup', (e) => { if (e.button === 0) this.mouseButton = false; });
     target.addEventListener('mousemove', (e) => {
       if (!this.enabled || settings.scheme !== 'keyboard') return;
       if (settings.flightMode === 'advanced') {
@@ -72,6 +75,13 @@ export class Controls {
       this.aimPitch = Math.max(-AIM.maxPitch, Math.min(AIM.maxPitch, this.aimPitch - e.movementY * k));
       this.mouseActive = true;
     });
+  }
+
+  // Trigger: Space or left mouse button (keyboard scheme), A / X on a gamepad, the on-screen FIRE button.
+  get firing() {
+    if (!this.enabled) return false;
+    const { pad, touch } = this.inputs;
+    return this.down.has('Space') || this.mouseButton || !!(pad && pad.connected && (pad.held(0) || pad.held(2))) || !!(touch && touch.firing);
   }
 
   held(name) { return KEYS[name].some((k) => this.down.has(k)); }

@@ -2,7 +2,7 @@
 // house.landmarks where possible, so the checks follow the layout. Paste into the DevTools console on the game page
 // (http://localhost:8001/), or run it with the browser pane's JavaScript tool. It pauses the game and
 // steps the physics directly (120 steps = 1 s), so it runs much faster than real time.
-// Prints one line per scenario: crashes, bumps, height range, whether the camera ever ended up inside
+// Prints one line per scenario: bumps (nothing ends the game now), height range, whether the camera ever ended up inside
 // a collision box, and scenario-specific numbers.
 (() => {
   const s = window.__sim;
@@ -20,18 +20,17 @@
   const keys = (codes) => { c.down.clear(); codes.forEach((k) => c.down.add(k)); };
 
   function run(seconds, each) {
-    const r = { crashes: s.state.crashes, bumps: s.state.bumps, minY: 9, maxY: -9, camInside: 0, camMin: 9 };
+    const r = { bumps: s.state.bumps, minY: 9, maxY: -9, camInside: 0, camMin: 9 };
     for (let i = 0; i < seconds * 120; i++) {
       if (each) each(i * STEP);
       s.physicsStep();
       const f = s.flight;
-      if (s.state.crashed > 0) s.chase.watch(f.position);
-      else s.chase.update(STEP, f.position, f.forward, f.up, f.speed, s.house.colliders);
+      s.chase.update(STEP, f.position, f.forward, f.up, f.speed, s.house.colliders);
       r.minY = Math.min(r.minY, f.position.y); r.maxY = Math.max(r.maxY, f.position.y);
       if (s.house.colliders.contains(s.camera.position)) r.camInside++;
-      if (s.state.crashed <= 0) r.camMin = Math.min(r.camMin, s.camera.position.distanceTo(f.position));
+      r.camMin = Math.min(r.camMin, s.camera.position.distanceTo(f.position));
     }
-    r.crashes = s.state.crashes - r.crashes; r.bumps = s.state.bumps - r.bumps;
+    r.bumps = s.state.bumps - r.bumps;
     r.heightRange = `${r.minY.toFixed(2)}..${r.maxY.toFixed(2)}`; delete r.minY; delete r.maxY;
     r.camMin = +r.camMin.toFixed(2);
     keys([]);
@@ -102,7 +101,7 @@
     c.aimAlong(s.flight.forward); c.throttle = 1;
     const r = run(1.2);
     r.target = what;
-    r.passedThrough = r.crashes === 0;
+    r.passedThrough = s.flight.position.x > (what.includes('cord') ? L.pendant.x : L.diningTable.legX) + 0.1;   // got to the far side?
     return r;
   };
   const dt_ = L.diningTable;
@@ -127,7 +126,7 @@
   out.landStopTakeoff.landings = s.state.landings - landings0;
   c.throttle = 0.8; c.aimPitch = 0.25;
   const r8 = run(2.5);
-  out.landStopTakeoff.afterTakeoff = { crashes: r8.crashes, flying: !landed(), height: +s.flight.position.y.toFixed(2) };
+  out.landStopTakeoff.afterTakeoff = { flying: !landed(), height: +s.flight.position.y.toFixed(2) };
 
   // 9. Touch-and-go: land at cruise throttle, taxi 0.6 s, aim up straight away.
   descend([SP.x, 0.3, SP.z], -6, 0.45);
@@ -162,7 +161,7 @@
   out.upperLanding.landedUpstairs = upLanded;
   c.throttle = 0.7; c.aimPitch = 0.2;
   const r12 = run(1.5);
-  out.upperLanding.after = { crashes: r12.crashes, flying: !landed() };
+  out.upperLanding.after = { flying: !landed() };
 
   // 12b. Start on the floor and take off with each control scheme (the game's normal start).
   const pitchDeg = () => Math.round(Math.asin(s.flight.forward.y) * 180 / Math.PI);

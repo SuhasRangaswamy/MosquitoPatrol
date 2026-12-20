@@ -17,6 +17,12 @@ export class TouchUI {
     this.bindStick();
     this.bindSlider(onThrottle);
     this.bindRudder();
+    this.firing = false;
+    this.fireBtn = $('btn-fire');
+    const fire = (on) => (e) => { this.firing = on; this.fireBtn.classList.toggle('down', on); if (on) this.fireBtn.setPointerCapture(e.pointerId); e.preventDefault(); };
+    this.fireBtn.addEventListener('pointerdown', fire(true));
+    this.fireBtn.addEventListener('pointerup', fire(false));
+    this.fireBtn.addEventListener('pointercancel', fire(false));
     $('btn-view').addEventListener('click', onView);
     $('btn-reset').addEventListener('click', onReset);
     $('btn-pause').addEventListener('click', onPause);
@@ -27,6 +33,8 @@ export class TouchUI {
   // The rudder slider only appears in advanced mode (beginner mode steers the rudder itself).
   show(scheme, mode) {
     this.rudderEl.classList.toggle('hidden', scheme === 'keyboard' || mode !== 'advanced');
+    this.fireBtn.classList.toggle('hidden', scheme === 'keyboard');
+    if (scheme === 'keyboard') this.firing = false;
     if (mode !== 'advanced') this.setYaw(0);
     this.root.classList.toggle('hidden', scheme === 'keyboard');
     this.stickEl.classList.toggle('hidden', scheme !== 'joystick');

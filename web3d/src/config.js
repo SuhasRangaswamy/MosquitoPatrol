@@ -44,13 +44,39 @@ export const GROUND = {
   landGrace: 0.4,           // seconds after take-off before it can land again
 };
 
-// What happens when the plane touches the house (proposal 6.3, decision D-F2).
+// What happens when the plane touches the house. Nothing ends the game: every touch is a bump.
 export const IMPACT = {
-  crashSpeed: 2.2,          // speed into the surface (m/s) at or above which the plane crashes
-  bounce: 0.35,             // share of the into-surface speed bounced back on a soft bump
-  bumpSlow: 0.75,           // speed kept after a soft bump
+  bounce: 0.35,             // share of the into-surface speed bounced back
+  bumpSlow: 0.75,           // speed kept after a knock
   bumpMin: 0.25,            // into-surface speed below which a touch is a scrape: no speed lost
-  crashTime: 1.4,           // seconds the wreck falls before the plane respawns
+};
+
+// The gun (shooting, milestone P2). Bullets are tested as short rays each physics step.
+export const BULLET = {
+  speed: 9.0,               // m/s relative to the world (the plane flies at 1.3 to 4.6)
+  life: 1.2,                // seconds in the air (about 11 m: most of the house)
+  rate: 9,                  // shots per second while the trigger is held
+  radius: 0.0045,           // drawn thickness
+  length: 0.05,             // drawn streak length
+  muzzle: 0.1,              // metres ahead of the plane's centre (just past the propeller)
+  assistCone: 7 * DEG,      // beginner mode: bullets bend toward a mosquito this close to the nose line
+  assistRange: 6,           // ... and at most this far away
+};
+
+// Mosquitoes: targets that wander through the house and scatter when the plane comes near.
+export const MOSQUITO = {
+  radius: 0.05,             // hit sphere (the drawn body is a little smaller)
+  scale: 0.0009,            // model units (about 80) to metres: a mosquito is about 7 cm nose to legs
+  speed: 0.7,               // cruising speed, m/s
+  fleeSpeed: 1.5,           // speed when startled
+  fleeRange: 1.0,           // plane closer than this startles a timid mosquito
+  timid: 0.5,               // share of mosquitoes that flee
+  startCount: 6,            // alive at the start ...
+  maxCount: 14,             // ... growing by one every rampEvery seconds up to this
+  rampEvery: 25,
+  respawnDelay: 1.5,        // seconds before a killed mosquito is replaced
+  minSpawnDistance: 2.5,    // never appears closer to the plane than this
+  points: 10,
 };
 
 // Mouse-aim autopilot: the plane flies toward where the player points.
