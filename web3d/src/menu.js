@@ -5,11 +5,11 @@ import { settings, set, onSettingsChange } from './settings.js';
 const MODE_INFO = {
   beginner: {
     title: 'Beginner',
-    blurb: 'Assisted. One button takes off. Constant speed, no stalling, no throttle to manage. Roll is limited to 90°, pitch is free, the rudder is automatic and the wings level themselves. You steer on the ground.',
+    blurb: 'Assisted. The sticks command a speed: let go and the helicopter stops and hovers by itself. Steering turns the helicopter, the machine gun bends slightly toward a mosquito close to the crosshair (rockets fly straight).',
   },
   advanced: {
     title: 'Advanced',
-    blurb: 'Full control of roll, pitch and yaw, each on its own, with no limits and no self-levelling. Loops, barrel rolls and inverted flight are possible.',
+    blurb: 'Full helicopter handling. Tilting the body makes it drift and you brake by tilting back; climb and yaw are separate controls. No aim assist.',
   },
 };
 
@@ -19,45 +19,44 @@ const SCHEME_INFO = {
   keyboard: {
     title: 'Keyboard & mouse',
     blurb: {
-      beginner: 'Move the mouse to steer: the plane flies toward the circle. Press T to take off. Space or click fires.',
-      advanced: 'Keys for roll, pitch and yaw. The mouse is a spring-loaded stick for roll and pitch.',
+      beginner: 'W / S fly, A / D strafe, Q / E turn. The mouse aims the guns inside an 80° cone in front. Click to shoot, right-click for a rocket.',
+      advanced: 'W / S and A / D tilt the helicopter, so it drifts. Q / E yaw, Space and C climb and descend. The mouse aims inside the 80° cone.',
     },
     keys: {
-      beginner: [['T', 'take off (one button: roll, lift off and climb)'], ['Mouse', 'steer (the plane flies toward the circle); on the ground it steers the wheels'],
-        ['A / D or ← / →', 'roll (and steer on the ground)'], ['↓ / ↑', 'nose up / nose down (flight-stick style)'],
-        ['Space or left click', 'fire (hold for rapid fire)'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause'], ['Rudder', 'automatic']],
-      advanced: [['A / D or ← / →', 'roll left / right (and steer on the ground)'], ['↓ / ↑', 'pitch: ↓ pulls the nose up'],
-        ['Q / E', 'yaw (rudder) left / right (and steer on the ground)'], ['W / S', 'throttle up / down'],
-        ['Mouse', 'roll (left / right) and pitch (down = pull back), springs back to centre'],
-        ['Space or left click', 'fire (hold for rapid fire)'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
+      beginner: [['W / S or ↑ / ↓', 'forward / back'], ['A / D', 'strafe left / right'], ['Q / E or ← / →', 'turn left / right'],
+        ['Space / C', 'climb / descend (the helicopter starts on the floor: climb to take off)'], ['Mouse', 'aim the guns anywhere inside an 80° cone in front of the helicopter'],
+        ['Left click or F', 'machine gun (hold for rapid fire)'], ['Right click or G', 'rocket'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
+      advanced: [['W / S or ↑ / ↓', 'tilt forward / back (accelerate / brake)'], ['A / D', 'tilt left / right (drift sideways)'], ['Q / E or ← / →', 'yaw left / right'],
+        ['Space / C', 'climb / descend'], ['Mouse', 'aim the guns inside the 80° cone'],
+        ['Left click or F', 'machine gun'], ['Right click or G', 'rocket'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
     },
   },
   joystick: {
     title: 'Joystick',
     blurb: {
-      beginner: 'A gamepad, or the on-screen joystick. The stick banks and climbs the plane; let go and it flies level.',
-      advanced: 'A gamepad, or the on-screen stick and rudder slider. The stick moves roll and pitch directly; nothing levels the plane.',
+      beginner: 'A gamepad, or the on-screen stick and lift lever. The stick flies and turns; let go and it hovers.',
+      advanced: 'A gamepad, or the on-screen stick, lift lever and rudder slider. The stick tilts the helicopter, so it drifts.',
     },
     keys: {
-      beginner: [['Left stick', 'bank (left / right) and climb (pull back) or dive (push forward)'],
-        ['B / ○', 'take off'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
-        ['On screen', 'joystick on the left, TAKE OFF in the middle, FIRE on the right'], ['Speed', 'constant'], ['Rudder', 'automatic']],
-      advanced: [['Left stick', 'roll (left / right) and pitch (pull back = nose up)'], ['LB / RB', 'yaw (rudder)'],
-        ['RT / LT or D-pad ↑ / ↓', 'throttle'], ['A / X', 'fire'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
-        ['On screen', 'stick on the left, throttle and FIRE on the right, rudder slider at the bottom']],
+      beginner: [['Left stick', 'forward / back, and turn left / right'], ['Right stick', 'aim the guns inside the 80° cone'], ['RT / LT or D-pad ↑ / ↓', 'climb / descend'],
+        ['LB / RB', 'strafe'], ['A / X', 'machine gun'], ['B / ○', 'rocket'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'stick on the left, lift lever, GUN and ROCKET on the right']],
+      advanced: [['Left stick', 'tilt: forward / back, sideways'], ['Right stick', 'aim the guns inside the 80° cone'], ['RT / LT or D-pad ↑ / ↓', 'climb / descend'],
+        ['LB / RB', 'yaw'], ['A / X', 'machine gun'], ['B / ○', 'rocket'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
+        ['On screen', 'stick on the left, lift lever, GUN and ROCKET on the right, rudder slider at the bottom']],
     },
   },
   motion: {
     title: 'Phone motion',
     blurb: {
-      beginner: 'Hold your phone in landscape like a steering wheel. Tilt left / right to bank, tilt the top edge toward you to climb. Tap TAKE OFF to start.',
-      advanced: 'Tilt for roll and pitch, rudder slider for yaw, throttle slider. Nothing levels the plane.',
+      beginner: 'Hold your phone in landscape like a steering wheel. Tilt the top edge away to fly forward, tilt left / right to turn. Use the lever to climb.',
+      advanced: 'Tilt to tilt the helicopter (it drifts), rudder slider to yaw, lever to climb.',
     },
     keys: {
-      beginner: [['Tilt left / right', 'bank and turn'], ['Top edge toward you', 'nose up'], ['Top edge away', 'nose down'],
-        ['FIRE button', 'shoot'], ['TAKE OFF button', 'roll, lift off and climb'], ['Calibrate', 'makes the way you hold the phone now the neutral pose'], ['Speed', 'constant'], ['Rudder', 'automatic']],
-      advanced: [['Tilt left / right', 'roll'], ['Top edge toward you / away', 'pitch up / down'], ['Rudder slider', 'yaw'],
-        ['FIRE button', 'shoot'], ['Slider', 'throttle'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
+      beginner: [['Top edge away / toward you', 'fly forward / back'], ['Tilt left / right', 'turn'], ['Lever', 'climb / descend (springs back to hover)'],
+        ['GUN button', 'machine gun'], ['ROCKET button', 'rocket'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
+      advanced: [['Top edge away / toward you', 'tilt forward / back'], ['Tilt left / right', 'tilt sideways (drift)'], ['Rudder slider', 'yaw'], ['Lever', 'climb / descend'],
+        ['GUN button', 'machine gun'], ['ROCKET button', 'rocket'], ['Calibrate', 'makes the way you hold the phone now the neutral pose']],
     },
   },
 };
@@ -93,8 +92,8 @@ export class Menu {
     this.playBtn.textContent = paused ? 'Resume' : 'Play';
     $('menu-restart').classList.toggle('hidden', !paused);
     this.subtitle.textContent = paused
-      ? 'Paused. Your plane is waiting where you left it.'
-      : 'Mosquitoes have got into the house! Your plane is parked on the living-room floor: build up speed, take off and shoot them.';
+      ? 'Paused. Your helicopter is waiting where you left it.'
+      : 'Mosquitoes have got into the house! Your gunship is parked on the living-room floor: climb, then shoot them with the gun and rockets.';
     this.el.classList.remove('hidden');
     this.go('main');
   }
@@ -120,9 +119,8 @@ export class Menu {
         box.appendChild(b);
       });
     };
-    seg('set-view', 'view', [['chase', 'Behind the plane'], ['fpv', 'First person']]);
-    $('set-pull').addEventListener('change', (e) => set('pullBack', e.target.checked));
-    $('set-auto').addEventListener('change', (e) => set('autoFire', e.target.checked));
+    seg('set-view', 'view', [['chase', 'Behind the helicopter'], ['fpv', 'First person']]);
+    $('set-invert').addEventListener('change', (e) => set('invertLook', e.target.checked));
     $('set-help').addEventListener('change', (e) => set('showHelp', e.target.checked));
     $('set-mouse').addEventListener('input', (e) => set('mouseSens', +e.target.value));
     $('set-tilt').addEventListener('input', (e) => set('tiltSens', +e.target.value));
@@ -159,9 +157,8 @@ export class Menu {
 
   sync() {
     for (const b of document.querySelectorAll('#set-view button')) b.classList.toggle('on', b.dataset.value === settings.view);
-    $('set-pull').checked = settings.pullBack;
+    $('set-invert').checked = settings.invertLook;
     $('set-help').checked = settings.showHelp;
-    $('set-auto').checked = settings.autoFire;
     $('set-mouse').value = settings.mouseSens;
     $('set-tilt').value = settings.tiltSens;
     for (const c of document.querySelectorAll('#scheme-cards .card')) c.classList.toggle('on', c.dataset.scheme === settings.scheme);

@@ -1,223 +1,117 @@
-// Scripted flight checks for milestone P1 (two-storey house). Positions come from house.spawn and
-// house.landmarks where possible, so the checks follow the layout. Paste into the DevTools console on the game page
-// (http://localhost:8001/), or run it with the browser pane's JavaScript tool. It pauses the game and
-// steps the physics directly (120 steps = 1 s), so it runs much faster than real time.
-// Prints one line per scenario: bumps (nothing ends the game now), height range, whether the camera ever ended up inside
-// a collision box, and scenario-specific numbers.
+// Scripted checks for the helicopter gunship. Paste into the DevTools console on the game page
+// (http://localhost:8001/), or run it with the browser pane's JavaScript tool. It pauses the game and steps
+// the physics directly (120 steps = 1 s), so it runs much faster than real time.
+// Prints one line per scenario: PASS or FAIL plus the numbers behind it.
 (() => {
   const s = window.__sim;
+  const { THREE } = s;
   s.setMode('paused');
-  s.set('scheme', 'keyboard'); s.set('pullBack', true); s.set('view', 'chase');
-  const STEP = 1 / 120;
-  const c = s.controls;
-  c.rawFlight = true;   // scenarios 1-13 set the throttle themselves; beginner assists are tested in 14-15
-  const aimAt = (x, y, z) => {
-    const p = s.flight.position, d = [x - p.x, y - p.y, z - p.z], L = Math.hypot(...d);
-    c.mouseActive = true;
-    c.aimYaw = Math.atan2(-d[2], d[0]);
-    c.aimPitch = Math.asin(d[1] / L);
-    return L;
-  };
+  s.set('scheme', 'keyboard'); s.set('view', 'chase');
+  const f = s.flight, c = s.controls, STEP = 1 / 120;
+  c.enabled = true;   // setMode('paused') switched the controls off; the scripted keys need them on
+  const clear = (p) => { const h = s.house.colliders.sphere(p, 0.075); return !h || h.depth < 0.002; };
   const keys = (codes) => { c.down.clear(); codes.forEach((k) => c.down.add(k)); };
-
-  function run(seconds, each) {
-    const r = { bumps: s.state.bumps, minY: 9, maxY: -9, camInside: 0, camMin: 9 };
+  const run = (seconds, each) => {
+    const r = { bumps: s.state.bumps, minY: 9, maxY: -9, camInside: 0 };
     for (let i = 0; i < seconds * 120; i++) {
       if (each) each(i * STEP);
       s.physicsStep();
-      const f = s.flight;
-      s.chase.update(STEP, f.position, f.forward, f.up, f.speed, s.house.colliders);
+      s.chase.update(STEP, f.position, c.aimDir, s.house.colliders);
       r.minY = Math.min(r.minY, f.position.y); r.maxY = Math.max(r.maxY, f.position.y);
-      if (s.house.colliders.contains(s.camera.position)) r.camInside++;
-      r.camMin = Math.min(r.camMin, s.camera.position.distanceTo(f.position));
+      if (s.house.colliders.contains(s.chase.pos)) r.camInside++;
     }
     r.bumps = s.state.bumps - r.bumps;
-    r.heightRange = `${r.minY.toFixed(2)}..${r.maxY.toFixed(2)}`; delete r.minY; delete r.maxY;
-    r.camMin = +r.camMin.toFixed(2);
-    keys([]);
-    return r;
-  }
-  const T = s.THREE;
-  const L = s.house.landmarks, SP = s.house.spawn.position;
-  const heading = () => Math.round(Math.atan2(-s.flight.forward.z, s.flight.forward.x) * 180 / Math.PI);
-  const out = {};
-
-  // 1. Straight ahead with no input: must crash into the far side and respawn.
-  s.spawnAir(); out.straight = run(5);
-
-  // 2. Mouse-aim U-turn in the open living/dining space: the aim swings 180 degrees.
-  s.spawnAir(); s.flight.position.set(0, 1.5, 2.6); c.aimYaw += Math.PI;
-  let minX = 9;
-  let turned = null;
-  out.uturn = run(3, (t) => { minX = Math.min(minX, -s.flight.position.x); if (turned === null && Math.abs(heading()) > 170) turned = t; });
-  out.uturn.secondsToTurn = turned && +turned.toFixed(2);
-  out.uturn.metresPastStart = +(-minX).toFixed(2);
-
-  // 3. Ground-floor circuit for 60 s: living -> dining -> arch -> kitchen -> door -> hall -> arch -> living.
-  const tour = (seconds, wps, reach = 0.7) => {
-    let wi = 0, laps = 0;
-    const r = run(seconds, () => { if (aimAt(...wps[wi]) < reach) { wi = (wi + 1) % wps.length; if (wi === 0) laps++; } });
-    r.waypoints = laps * wps.length + wi;
-    r.laps = laps;
     return r;
   };
-  s.spawnAir();
-  out.circuit = tour(60, [[-1.0, 1.5, 1.2], [3.0, 1.5, 1.0], [4.2, 1.3, 0.0], [5.6, 1.4, -1.0], [4.2, 1.4, -1.2],
-    [1.5, 1.2, -2.0], [-1.2, 1.3, -1.8], [-3.0, 1.3, 0.0], [-4.6, 1.4, 1.4]]);
+  const results = [];
+  const check = (name, ok, info) => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${info}`); };
+  const one = (m) => { s.swarm.list.length = 0; s.swarm.respawn.length = 0; s.swarm.list.push(m); };
+  const mosq = (p) => ({ pos: p.clone(), vel: new THREE.Vector3(), dir: new THREE.Vector3(1, 0, 0), t: 0, phase: 0, timid: false, startled: 0, wp: null });
+  const reset = (mode, air) => { keys([]); c.recenterAim(); s.set('flightMode', mode); s.newGame(); if (air) s.spawnAir(); s.gun.clear(); };
 
-  // 3b. Whole-house tour for 90 s: up the stairwell, round the landing, into the playroom, back out,
-  //     down the stairwell and through the hall to the living room.
-  s.spawnAir();
-  const op = L.opening, up = L.upperFloor;
-  out.houseTour = tour(90, [[-3.0, 1.3, 0.0], [-0.6, 1.3, -1.8], [-1.6, 1.4, -3.5], [-4.2, 2.6, -3.5],
-    [-6.0, up + 1.1, -3.6], [-4.0, up + 1.3, -2.0], [-0.5, up + 1.2, -1.8], [4.0, up + 1.0, 0.0], [4.6, up + 1.2, 2.2],
-    [2.4, up + 1.2, 1.2], [4.0, up + 1.0, 0.0], [2.0, up + 1.3, -2.2], [-2.6, up + 0.9, -4.0], [-4.8, 2.2, -4.2],
-    [-5.6, 1.6, -3.4], [-3.6, 1.3, -1.6], [-3.0, 1.3, 0.0], [-4.6, 1.4, 1.4]], 0.6);
-  out.houseTour.reachedUpstairs = out.houseTour.waypoints >= 5;
+  // 1 Floor start: sits still on the floor, climbs on Space, hovers when released, descends and rests again.
+  reset('beginner', false);
+  let r = run(1);
+  check('sits on the floor', f.onGround && r.maxY - r.minY < 0.01, `y ${f.position.y.toFixed(3)}`);
+  keys(['Space']); r = run(1.5); const climbed = f.position.y;
+  keys([]); run(1); const settled = f.position.y; run(1);
+  check('climbs and hovers (beginner)', climbed > 0.9 && Math.abs(f.position.y - settled) < 0.01 && !f.onGround, `climbed to ${climbed.toFixed(2)} m, hover drift ${(f.position.y - settled).toFixed(3)}`);
+  keys(['KeyC']); run(4); keys([]);
+  check('descends to the floor', f.onGround && f.position.y < 0.09, `y ${f.position.y.toFixed(3)}`);
 
-  // 4. Keyboard only: hold nose up (Down arrow, inverted pitch) for a loop, then let go; wings level by themselves.
-  s.spawnAir(); c.throttle = 1; keys(['ArrowDown']);
-  out.loop = run(1.4);
-  keys(['KeyD']); run(0.3); keys([]);
-  out.loop.after = run(1.5);
-  out.loop.bankAfterRelease = Math.round(s.flight.bank * 180 / Math.PI);
+  // 2 Beginner speed: 1.5 m/s forward, stops by itself.
+  reset('beginner', true);
+  keys(['KeyW']); run(1); const top = f.speed; keys([]); run(1.2);
+  check('beginner speed and stop', Math.abs(top - 1.5) < 0.05 && f.speed < 0.02, `top ${top.toFixed(2)} m/s, after release ${f.speed.toFixed(3)}`);
 
-  // 5. Glancing approach to the east wall at 20 degrees, above the sideboard: a bump, not a crash.
-  s.spawnAir();
-  s.flight.reset(new T.Vector3(6.4, 1.6, 0.6), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -70 * Math.PI / 180));
-  c.aimAlong(s.flight.forward); c.throttle = 0.4;
-  out.glancing = run(0.8);
+  // 3 Advanced drifts: tilt forward, release, still moving; brake by tilting back.
+  reset('advanced', true);
+  keys(['KeyW']); run(1.5); const vmax = f.speed; keys([]); run(0.5); const drift = f.speed;
+  keys(['KeyS']); run(1.5); keys([]); run(1);
+  check('advanced drift and brake', vmax > 0.8 && vmax < 2.2 && drift > 0.4 * vmax, `speed ${vmax.toFixed(2)}, 0.5 s after release ${drift.toFixed(2)}, after braking ${f.speed.toFixed(2)}`);
 
-  // 6. Throttle to zero and climb steeply: the plane must stall and recover.
-  s.spawnAir(); c.throttle = 0; c.aimPitch = 1.2;
-  let stalled = 0;
-  out.stall = run(3, () => { if (s.flight.stalled) stalled++; });
-  out.stall.stalledSeconds = +(stalled / 120).toFixed(2);
+  // 4 Turning: Q turns left (heading grows) at about the turn rate.
+  reset('beginner', true);
+  const h0 = f.heading; keys(['KeyQ']); run(1); keys([]);
+  const turned = (f.heading - h0) * 180 / Math.PI;
+  check('turn rate', turned > 90 && turned < 130, `${turned.toFixed(0)} deg in 1 s`);
 
-  // 7. Tunnelling: full speed straight at a 6 cm dining-table leg and at the 4 cm pendant cord.
-  //    Both must stop the plane (crash), never let it pass through.
-  const thin = (from, what) => {
-    s.spawnAir();
-    s.flight.reset(new T.Vector3(...from), new T.Quaternion(), 4.6 * 1.5);
-    c.aimAlong(s.flight.forward); c.throttle = 1;
-    const r = run(1.2);
-    r.target = what;
-    r.passedThrough = s.flight.position.x > (what.includes('cord') ? L.pendant.x : L.diningTable.legX) + 0.1;   // got to the far side?
-    return r;
-  };
-  const dt_ = L.diningTable;
-  out.tableLeg = thin([dt_.legX - 2.5, 0.4, dt_.legZ], `dining table leg at x ${dt_.legX.toFixed(2)}`);
-  out.pendantCord = thin([L.pendant.x - 2.5, 2.3, L.pendant.z], `pendant cord at x ${L.pendant.x}`);
+  // 5 Wall: fly into a wall at full speed; a bump, no crash, stays out of the wall.
+  reset('beginner', true);
+  keys(['KeyW']); r = run(14); keys([]);
+  check('wall is a bump', r.bumps >= 1 && clear(f.position), `bumps ${r.bumps}, x ${f.position.x.toFixed(2)}`);
 
-  // 8-11. Landing, taxiing and take-off.
-  const descend = (from, pitchDeg, throttle) => {
-    s.spawnAir();
-    s.flight.reset(new T.Vector3(...from), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), pitchDeg * Math.PI / 180));
-    c.aimAlong(s.flight.forward); c.throttle = throttle;
-  };
-  const landed = () => s.flight.onGround;
+  // 6 Camera never ends up inside a collision box while flying a tour.
+  reset('beginner', true);
+  let cam = 0;
+  for (let leg = 0; leg < 12; leg++) { keys(['KeyW', leg % 2 ? 'KeyQ' : 'KeyE']); cam += run(1.5).camInside; }
+  keys([]);
+  check('camera stays out of walls', cam === 0, `${cam} steps inside`);
 
-  // 8. The reported bug: land at idle, roll to a stop, then throttle up and aim up -> must fly again.
-  descend([SP.x, 0.35, SP.z], -8, 0);
-  const landings0 = s.state.landings;
-  let landedAt = null;
-  out.landStopTakeoff = run(4, (t) => { if (landedAt === null && landed()) landedAt = t; });
-  out.landStopTakeoff.landedAfter = landedAt && +landedAt.toFixed(2);
-  out.landStopTakeoff.speedWhenStopped = +s.flight.speed.toFixed(2);
-  out.landStopTakeoff.landings = s.state.landings - landings0;
-  c.throttle = 0.8; c.aimPitch = 0.25;
-  const r8 = run(2.5);
-  out.landStopTakeoff.afterTakeoff = { flying: !landed(), height: +s.flight.position.y.toFixed(2) };
+  // 7 Gun kills a mosquito dead ahead (advanced: no assist).
+  reset('advanced', true);
+  one(mosq(f.position.clone().add(new THREE.Vector3(2.5, 0, 0)))); let k0 = s.state.kills;
+  keys(['KeyF']); run(1.5, () => { if (s.swarm.list[0]) s.swarm.list[0].pos.copy(f.position).add(new THREE.Vector3(2.5, 0, 0)); }); keys([]);
+  check('gun kills (advanced)', s.state.kills - k0 >= 1, `kills ${s.state.kills - k0}`);
 
-  // 9. Touch-and-go: land at cruise throttle, taxi 0.6 s, aim up straight away.
-  descend([SP.x, 0.3, SP.z], -6, 0.45);
-  out.touchAndGo = run(1.5);
-  out.touchAndGo.onGround = landed();
-  c.aimPitch = 0.3;
-  out.touchAndGo.after = run(1.2);
-  out.touchAndGo.flying = !landed();
+  // 8 Beginner aim assist: a mosquito 5 degrees off the aim line is still hit.
+  reset('beginner', true);
+  const off = new THREE.Vector3(3, 3 * Math.tan(5 * Math.PI / 180), 0);
+  one(mosq(f.position.clone().add(off))); k0 = s.state.kills;
+  keys(['KeyF']); run(1.5, () => { if (s.swarm.list[0]) s.swarm.list[0].pos.copy(f.position).add(off); }); keys([]);
+  check('aim assist (beginner)', s.state.kills - k0 >= 1, `kills ${s.state.kills - k0}`);
 
-  // 10. Land on the dining table top (0.775 m) and roll off its far edge: falls off, then flies on.
-  descend([dt_.x - 1.4, 0.95, dt_.z], -10, 0.2);
-  let onTable = false, offTable = false;
-  out.tableLanding = run(2.2, () => {
-    const p = s.flight.position;
-    if (landed() && Math.abs(p.y - (dt_.top + 0.0425)) < 0.01) onTable = true;
-    if (onTable && !landed() && p.x > dt_.x + 0.85) offTable = true;
-  });
-  out.tableLanding.landedOnTable = onTable;
-  out.tableLanding.rolledOffEdge = offTable;
+  // 9 Rocket: straight shot, blast radius (a second mosquito 0.3 m from the first dies too); ammo drops.
+  reset('beginner', true);
+  const target = f.position.clone().add(new THREE.Vector3(3, 0, 0));
+  one(mosq(target)); s.swarm.list.push(mosq(target.clone().add(new THREE.Vector3(0, 0.3, 0)))); k0 = s.state.kills;
+  keys(['KeyG']); run(0.05); keys([]);
+  const ammoAfter = s.gun.ammo;
+  run(3, () => { s.swarm.list.forEach((m, i) => m.pos.copy(target).add(new THREE.Vector3(0, 0.3 * i, 0))); });
+  check('rocket blast', s.state.kills - k0 >= 2 && ammoAfter === 7, `kills ${s.state.kills - k0}, ammo after launch ${ammoAfter}`);
 
-  // 11. Touch the floor banked 70 degrees: not a landing (a bump or a scrape).
-  descend([SP.x, 0.2, SP.z], -5, 0.4);
-  s.flight.orientation.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), 1.2)); s.flight.updateAxes();
-  c.mouseActive = false; keys(['ArrowRight']);
-  out.bankedTouch = run(0.4);
-  out.bankedTouch.landed = landed();
+  // 9b Aim cone: the mouse cannot aim more than 40 degrees off the nose, and rockets miss a mosquito off the aim line.
+  reset('beginner', true);
+  for (let i = 0; i < 400; i++) c.moveAim(-0.05, 0.03);
+  const off2 = Math.acos(Math.max(-1, Math.min(1, c.updateAimDir(f.heading).dot(f.forward)))) * 180 / Math.PI;
+  check('aim cone is 80 degrees', off2 > 39 && off2 < 40.5, `aim ${off2.toFixed(1)} deg off the nose`);
+  c.recenterAim(); c.updateAimDir(f.heading);
+  one(mosq(f.position.clone().add(new THREE.Vector3(3, 0.5, 0)))); k0 = s.state.kills;
+  keys(['KeyG']); run(0.05); keys([]); run(2, () => { s.swarm.list[0].pos.copy(f.position).add(new THREE.Vector3(3, 0.5, 0)); });
+  check('rockets do not home', s.state.kills === k0, `kills ${s.state.kills - k0}`);
 
-  // 12. Land on the upper floor (landing area) and take off again.
-  descend([-0.5, up + 0.35, -1.6], -8, 0.1);
-  let upLanded = false;
-  out.upperLanding = run(3, () => { if (landed() && Math.abs(s.flight.position.y - (up + 0.0425)) < 0.01) upLanded = true; });
-  out.upperLanding.landedUpstairs = upLanded;
-  c.throttle = 0.7; c.aimPitch = 0.2;
-  const r12 = run(1.5);
-  out.upperLanding.after = { flying: !landed() };
+  // 10 Rockets into a wall explode; the ammo is limited.
+  reset('advanced', true); s.swarm.list.length = 0;
+  const l0 = s.gun.launched;
+  keys(['KeyG']); run(6); const heldOnly = s.gun.launched - l0; keys([]);
+  for (let i = 0; i < 12; i++) { keys(['KeyG']); run(0.1); keys([]); run(0.4); }
+  run(3);
+  check('one rocket per press, explode on walls, limited ammo', heldOnly === 1 && s.gun.rockets.length === 0 && s.gun.launched - l0 >= 8 && s.gun.ammo < 8, `launched ${s.gun.launched}, ammo ${s.gun.ammo}`);
 
-  // 12b. Start on the floor and take off with each control scheme (the game's normal start).
-  const pitchDeg = () => Math.round(Math.asin(s.flight.forward.y) * 180 / Math.PI);
-  const takeoff = (scheme, drive) => {
-    s.set('scheme', scheme); s.spawn(); s.setMode('paused'); c.enabled = true;
-    const r0 = { onGround: s.flight.onGround, speed: s.flight.speed };
-    const r = run(3, drive);
-    r.start = r0; r.flying = !s.flight.onGround; r.climbDeg = pitchDeg();
-    c.enabled = false; c.touch = null;
-    return r;
-  };
-  out.floorTakeoffKeyboard = takeoff('keyboard', (t) => { keys(t < 1.1 ? ['KeyW'] : ['KeyW', 'ArrowDown']); });
-  s.touch.x = 0; s.touch.y = 0;
-  out.floorTakeoffJoystick = takeoff('joystick', (t) => { c.throttle = Math.max(c.throttle, 1); s.touch.y = t < 1.1 ? 0 : 0.6; });
-  s.touch.y = 0;
-  out.floorTakeoffMotion = takeoff('motion', (t) => {
-    s.motion.hasData = true; c.throttle = Math.max(c.throttle, 1); s.motion.neutral = { pitch: 0, roll: 0 };
-    s.motion.raw = { pitch: t < 1.1 ? 0 : 0.3, roll: 0 };
-  });
-  s.motion.hasData = false;
-  s.set('scheme', 'keyboard'); keys([]);
-
-  // 13. Sanity: the spawn point is free, no collision box is inside out, every box is finite.
-  const boxes = s.house.colliders.boxes;
-  out.sanity = {
-    boxes: boxes.length,
-    spawnFree: !s.house.colliders.sphere(SP, 0.1),
-    badBoxes: boxes.filter((b) => !(b.max.x > b.min.x && b.max.y > b.min.y && b.max.z > b.min.z) || [b.min.x, b.max.y].some((v) => !Number.isFinite(v))).length,
-  };
-
-  // 14. Beginner mode: parked until TAKE OFF is pressed, then rolls, lifts off and climbs by itself.
-  c.rawFlight = false; s.set('flightMode', 'beginner'); s.set('scheme', 'keyboard');
-  s.spawn(); c.enabled = true; keys([]);
-  out.beginnerTakeoff = run(0.5);
-  out.beginnerTakeoff.parkedBefore = s.flight.onGround && s.flight.speed === 0;
-  c.takeOff(s.flight);
-  let lift = null, minAir = 9, maxAir = 0;
-  const r14 = run(6, (t) => {
-    if (lift === null && !s.flight.onGround) lift = t;
-    if (!s.flight.onGround && t > (lift ?? 99) + 0.2) { minAir = Math.min(minAir, s.flight.speed); maxAir = Math.max(maxAir, s.flight.speed); }
-  });
-  out.beginnerTakeoff.liftOffAfter = lift && +lift.toFixed(2);
-  out.beginnerTakeoff.height = r14.heightRange;
-  out.beginnerTakeoff.airSpeed = `${minAir.toFixed(2)}..${maxAir.toFixed(2)}`;
-  out.beginnerTakeoff.flying = !s.flight.onGround;
-
-  // 15. Beginner mode never stalls: a steep climb keeps the speed constant.
-  s.spawnAir(); c.enabled = true; c.aimPitch = 1.3; c.mouseActive = true;
-  let stalls = 0, lo = 9, hi = 0;
-  out.noStall = run(4, () => { if (s.flight.stalled) stalls++; lo = Math.min(lo, s.flight.speed); hi = Math.max(hi, s.flight.speed); });
-  out.noStall.stalledSteps = stalls;
-  out.noStall.speed = `${lo.toFixed(2)}..${hi.toFixed(2)}`;
-  out.noStall.pitchDeg = pitchDeg();
-
-  s.spawnAir(); c.throttle = 0.4;
-  console.table(out);
-  return JSON.stringify(out);
+  // 11 Sanity: the spawn is free and the house has its collision boxes.
+  s.newGame();
+  check('spawn is free', clear(f.position) && s.house.colliders.boxes.length > 100, `${s.house.colliders.boxes.length} boxes`);
+  keys([]); s.newGame();
+  console.log(results.join('\n'));
+  return results;
 })();

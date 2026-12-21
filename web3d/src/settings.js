@@ -12,12 +12,11 @@ export const MODES = ['beginner', 'advanced'];
 
 const DEFAULTS = {
   scheme: touchOnly ? 'joystick' : 'keyboard',
-  flightMode: 'beginner',   // beginner (assisted: 90 degree roll limit, auto yaw) | advanced (roll, pitch, yaw all manual)
-  view: 'chase',            // chase (behind the plane) | fpv (from the cockpit)
-  pullBack: true,           // pull back (down arrow / stick down) = nose up, like a real flight stick
+  flightMode: 'beginner',   // beginner (velocity sticks, hovers by itself, aim assist) | advanced (tilt and drift)
+  view: 'chase',            // chase (behind the helicopter) | fpv (from the cockpit)
+  invertLook: false,        // mouse / right stick up aims the gun down
   mouseSens: 1,             // multiplier for mouse-aim
   tiltSens: 1,              // multiplier for phone motion (higher = less tilt needed)
-  autoFire: touchOnly,      // the gun fires by itself (default on a touch-only device, where holding a button is awkward)
   showHelp: true,           // the key reminder line at the bottom
 };
 

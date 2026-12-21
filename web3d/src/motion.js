@@ -1,7 +1,7 @@
 // Phone motion control: pitch and roll from the device orientation sensor.
 //
-// Hold the phone upright in landscape like a steering wheel. Tilt it left/right (steer) to bank the
-// plane, tilt the top edge toward you (pull back) to climb and away from you to dive. Tap Calibrate
+// Hold the phone upright in landscape like a steering wheel. Tilt it left/right to turn (or tilt the
+// helicopter sideways), tilt the top edge away from you to fly forward and toward you to go back. Tap Calibrate
 // (or Play/Resume) to make the current pose neutral.
 //
 // The device angles are turned into the screen's own orientation with the same formula as three.js's

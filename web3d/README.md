@@ -1,10 +1,8 @@
-# Mosquito Patrol 3D (in progress)
+# Mosquito Patrol 3D
 
-The true-3D version of Mosquito Patrol: fly the toy plane through a house with the camera following behind it. The plan and its progress are in [PROPOSAL.md](PROPOSAL.md).
+The true-3D version of Mosquito Patrol: fly a toy **helicopter gunship** through a two-storey house with the camera following behind it, and shoot the mosquitoes with a machine gun and rockets. (An earlier version flew a toy plane; it was too fast to shoot anything with and has been removed completely. The helicopter is the only aircraft.) The plan and its progress are in [PROPOSAL.md](PROPOSAL.md).
 
-**Current state: milestones P1 (flight) and the first part of P2 (shooting).** Fly through a two-storey house and shoot the mosquitoes. There are no lives and no game over yet: touching the house only bumps the plane, and the score just counts up (best score is saved).
-
-The house is 14 × 10 m. Downstairs: living room, dining room, kitchen and the hall with the stairs. Upstairs: a landing round the stairwell, a bedroom and a playroom. Fly up through the opening above the stairs to reach the upper floor.
+**Current state:** fly, shoot, score. There are no lives and no game over: touching the house only bumps the helicopter, and the score just counts up (best score is saved).
 
 ## Run it
 
@@ -14,83 +12,75 @@ Nothing to install beyond Python and Edge or Chrome:
 python web3d/serve.py
 ```
 
-Then open http://localhost:8001/ (add `?debug` to see the collision boxes, the plane's collision sphere, FPS and draw calls).
+Then open http://localhost:8001/ (add `?debug` to see the collision boxes, the helicopter's collision sphere, FPS and draw calls).
 
 ## Start menu
 
-The game opens on a title screen with the plane parked on the living-room floor:
+The game opens on a title screen with the helicopter parked on the living-room floor:
 
-- **Play** starts the game (Enter or a gamepad's A / Start also work). **Resume** and **Restart on the floor** appear when you pause with Esc.
-- **Settings:** camera (behind the plane or first person), pitch direction (pull back = nose up), mouse and phone-tilt sensitivity, and the help line. Saved in the browser (`localStorage`).
-- **Controls:** pick how you fly. The choice is saved; a touch-only device defaults to Joystick.
+- **Play** starts (or Resume after Esc). Restart (in the pause menu) parks the helicopter on the floor again with a fresh score.
+- **Settings:** camera (behind the helicopter or first person), invert look, mouse and phone-tilt sensitivity, the help line. Saved in the browser (`localStorage`).
+- **Controls:** pick the **flight mode** (Beginner / Advanced) and the **control scheme** (keyboard + mouse / joystick / phone motion). The page lists the keys for the choice.
 
-Take-off: the plane starts at rest. In Beginner mode press TAKE OFF. In Advanced mode add throttle (W, the slider, or the right trigger), and once it is rolling faster than 1.6 m/s pull up.
-
-On a phone, hold it in landscape: the screen shows only a one-line speed readout, the score, a slim button row and the controls in the corners; the key-hint line is hidden.
+The helicopter starts at rest on the floor. Climb (Space, the lift lever, or the right trigger) and it lifts off; let go and it hovers.
 
 ## Flight modes
 
-Pick one on the Controls page (it works with every control type below; you can switch while paused).
+- **Beginner** (default): the sticks command a speed. Forward is 1.5 m/s, back 0.9, strafe 0.9, climb 0.8. **Let go and the helicopter stops and hovers by itself.** Steering turns the helicopter (about 110 °/s). The machine gun bends a little toward a mosquito near the crosshair; rockets never aim for you.
+- **Advanced**: real helicopter handling. The cyclic tilts the body and the tilt pushes the helicopter, so it **drifts** (top speed about 1.6 m/s) and you brake by tilting the other way; climb is a separate lift control; yaw has its own control and some inertia. No aim assist.
 
-- **Beginner** (default): assisted. **One button takes off** (TAKE OFF on screen, **T** on the keyboard, **B** on a gamepad): the plane rolls, lifts off and climbs out by itself. It flies at **one constant speed**, 2 m/s (there is no throttle; `BEGINNER.speed` in `src/config.js`) and **never stalls**; after landing it stops and waits for the next take-off. Roll is limited to 90° (wings straight up and down, never inverted) and the wings level themselves when you let go. Pitch is free up to almost vertical. The rudder is automatic: banking turns the plane and the autopilot coordinates it, so there is no yaw control. On the ground (or after landing) you steer with the mouse, A / D or the stick.
-- **Advanced**: full manual control of roll, pitch and yaw as three separate controls. No limits, no self-levelling, no assistance: you can loop, barrel-roll and fly inverted, and the plane keeps whatever attitude you leave it in. Yaw is Q / E, LB / RB or the on-screen rudder slider. The mouse becomes a spring-loaded stick (left / right roll, down pulls the nose up). On the ground, roll and yaw steer, and pulling back takes off.
+## Weapons
 
-## Controls
+- **Machine gun** under the nose: about 9 rounds a second, bullets stop at walls and furniture. Hold the left mouse button, F, gamepad A / X or the on-screen GUN button. Nothing fires by itself: the gun shoots only while its button is held, and each rocket needs its own press (holding the button fires one).
+- **Rockets** from the two wing pods: 8 rockets, one comes back every 3 seconds, at most one launch every 0.45 s. Rockets fly straight along the aim with no help. A rocket explodes on a wall or near a mosquito and **kills every mosquito within 0.55 m**. Right mouse button, G, gamepad B / ○ or the on-screen ROCKET button. The HUD shows the rockets left.
+- **Aiming:** the mouse (or the right stick) moves the aim inside an **80° cone** in front of the helicopter, so at most 40° off the nose in any direction. It does not turn the helicopter: turn with Q / E, the left stick or the rudder. Bullets and rockets fly exactly along the aim; the yellow cross shows it, and the camera looks along the nose. On touch and tilt controls the aim stays on the nose line.
 
-**V** (or the View button, or Y on a gamepad) switches between the chase camera and the first-person cockpit view. R (or Reset, or Back) parks the plane on the floor again. F is fullscreen.
+## Control schemes
 
-### Keyboard & mouse
+The keyboard works in every scheme.
 
-| Input | Action |
+| Key | Action |
 |---|---|
-| Mouse | Steer: the plane flies toward the white circle. The yellow cross is where the nose points |
-| W / S | Throttle up / down |
-| A / D or ← / → | Roll (switches to direct keyboard flying until the mouse moves again) |
-| ↓ / ↑ | Pull back (↓) = nose up, like a flight stick; untick "Pull back = nose up" in Settings to flip it |
-| Q / E | Rudder |
-| H | Hide or show the help line |
+| W / S (or ↑ / ↓) | Forward / back (advanced: tilt forward / back) |
+| A / D | Strafe left / right (advanced: tilt sideways) |
+| Q / E (or ← / →) | Turn left / right (yaw) |
+| Space / C | Climb / descend |
+| Mouse | Aim the guns inside an 80° cone in front of the helicopter (it does not turn the helicopter) |
+| Left click / F | Machine gun |
+| Right click / G | Rocket |
+| V | Change view (behind / first person) |
+| R | Back to the floor |
+| H | Hide the help line |
 | Esc | Pause |
 
-Play locks the mouse pointer to the game (Esc releases it). Where the browser doesn't allow that, plain mouse movement still steers.
+**Joystick:** a gamepad (standard mapping) or the on-screen stick (left), lift lever and GUN / ROCKET buttons (right), usable with fingers or the mouse. Gamepad: left stick flies (and turns in beginner mode), right stick aims, RT / LT or D-pad up / down climbs and descends, LB / RB strafe (yaw in advanced mode), A / X gun, B rocket, Y view, Back reset, Start pause. Advanced mode adds a rudder slider on screen.
 
-### Joystick
+**Phone motion:** hold the phone in landscape like a steering wheel: top edge away from you flies forward, toward you goes back, tilt left / right turns (advanced: tilts sideways). The spring-loaded lever climbs and descends. **Calibrate** makes your current pose neutral (Play does this too). iPhones ask for motion access when you tap Play or "Enable motion sensor"; the page must be served over HTTPS (or localhost) for browsers to give out sensor data. Phone-tilt sensitivity is in Settings.
 
-A gamepad (standard mapping) or the on-screen stick (left) and throttle slider (right), usable with fingers or the mouse. The stick sets a bank angle and a climb angle; let go and the plane flies level. Gamepad: left stick flies, RT / LT or D-pad up / down is throttle, LB / RB rudder, Y view, Back reset, Start pause.
+## Bumps
 
-### Phone motion
+Hitting furniture or a wall just bumps the helicopter: it bounces off a little. Nothing ends the game, so you can always carry on. It can rest on any flat top (floor, dining table, sofa seat).
 
-Hold the phone in landscape like a steering wheel: tilt left / right to bank, tilt the top edge toward you to climb. The throttle is the slider. **Calibrate** makes your current pose neutral (Play does this too). iPhones ask for motion access when you tap Play or "Enable motion sensor"; the page must be served over HTTPS (or localhost) for browsers to give out sensor data. Phone-tilt sensitivity is in Settings.
+## Mosquitoes and score
 
-The keyboard keys work in every scheme and win while held.
-
-Hitting furniture or a wall just bumps the plane: it bounces off and loses some speed. Nothing ends the game, so you can always carry on.
-
-## Shooting
-
-Hold **Space** or the **left mouse button** (gamepad **A** / **X**, or the on-screen **FIRE** button) to fire; the gun shoots about 9 rounds a second along the plane's nose (the yellow cross). Bullets stop at walls and furniture. Settings has an **Auto-fire** switch (on by default on touch-only devices).
-
-Mosquitoes wander through both floors, up and down the stairwell; some dart away when the plane gets within a metre. Each one you hit is **+10**. Killed mosquitoes are replaced after a moment, and the number grows from 6 to 14 over the first three or four minutes. A red ring marks the nearest mosquito (with its distance); when it is off screen an arrow at the screen edge points toward it.
-
-Beginner mode bends your bullets slightly toward a mosquito that is close to the nose line; Advanced mode has no aim assist.
-
-**Landing:** come down gently, wings roughly level and nose not diving, onto any flat top: the floor, the dining table, the sofa seat. The plane rolls on its wheels; throttle (W / S) sets its speed and the mouse or A / D steer. To take off, get to 1.6 m/s (W) and aim up, or hold ↓. Rolling off the edge of a table drops it back into flight.
+Mosquitoes wander through both floors, up and down the stairwell; some dart away when the helicopter gets within a metre. Each one you kill is **+10**. Killed mosquitoes are replaced after a moment, and the number grows from 6 to 14 over the first three or four minutes. A red ring marks the nearest mosquito (with its distance); when it is off screen an arrow at the screen edge points toward it.
 
 ## Code map
 
 | File | What it does |
 |---|---|
-| `src/main.js` | Boot, 120 Hz fixed-step loop with interpolation, start / pause, crash and respawn |
-| `src/config.js` | Every tuning number (flight, mouse-aim, camera, impacts, landing, house size) |
-| `src/flight/arcade.js` | Stage 1 arcade flight model |
-| `src/controls.js` | Keyboard / joystick / motion, in beginner (autopilot, limits) or advanced (direct) mode → pitch, roll, yaw, throttle |
+| `src/main.js` | Boot, 120 Hz fixed-step loop with interpolation, start / pause, collisions, views |
+| `src/config.js` | Every tuning number (helicopter, aim, gun, rockets, mosquitoes, camera, house size) |
+| `src/flight/heli.js` | The helicopter flight model (beginner velocity commands, advanced tilt and drift) |
+| `src/controls.js` | Keyboard / joystick / motion → move, strafe, lift, yaw, gun aim, triggers |
 | `src/menu.js`, `src/settings.js` | Start / pause menu with Settings and Controls pages; saved settings |
-| `src/motion.js`, `src/gamepad.js`, `src/touch.js` | Phone tilt sensor, gamepad, on-screen stick and slider |
+| `src/motion.js`, `src/gamepad.js`, `src/touch.js` | Phone tilt sensor, gamepad, on-screen stick, lift lever and buttons |
 | `src/camera.js` | Chase camera that never goes through walls (the first-person view is in `main.js`) |
 | `src/collision.js` | Collision boxes with sphere and ray queries |
 | `src/house.js` | The code-built two-storey house: rooms, stairs, furniture, lights and their `COL_` boxes |
 | `src/render/merge.js` | Merges the house's static meshes per material (fewer draw calls) |
-| `src/render/plane.js` | The toy biplane model |
-| `src/mosquitoes.js`, `src/gun.js` | Mosquito wandering / fleeing and the hit test; bullets, sparks, kills |
-| `src/render/mosquito.js`, `src/render/shots.js` | Instanced mosquito model, bullets and particles |
-| `src/hud.js`, `src/debug.js` | HUD (score, target marker) and the `?debug` view |
-| `tools/flight-check.js` | Scripted flight checks: paste into the DevTools console |
+| `src/render/heli.js` | The toy gunship model (spinning rotors, rocket pods, chin gun) |
+| `src/mosquitoes.js`, `src/gun.js` | Mosquito wandering / fleeing and the hit test; gun, rockets, explosions, particles |
+| `src/render/mosquito.js`, `src/render/shots.js` | Instanced mosquito model, bullets, rockets and particles |
+| `src/hud.js`, `src/debug.js` | HUD (speed, altitude, rockets, score, target marker) and the `?debug` view |
+| `tools/flight-check.js` | Scripted checks (flight, weapons, collisions): paste into the DevTools console |

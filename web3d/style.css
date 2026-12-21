@@ -22,10 +22,9 @@ html, body {
 .hud-row { display: flex; align-items: center; gap: 10px; }
 .hud-label { font-size: 13px; letter-spacing: 0.08em; opacity: 0.8; min-width: 84px; }
 .bar { display: inline-block; width: 140px; height: 10px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.6); border-radius: 5px; overflow: hidden; }
-#hud-throttle { display: block; height: 100%; width: 50%; background: #f2c14e; }
-#hud-stall { color: #ff6b5b; font-weight: 700; letter-spacing: 0.1em; visibility: hidden; }
-#hud-stall.on { visibility: visible; }
-#hud-stall.ground { color: #9fe39a; font-size: 15px; letter-spacing: 0.04em; }
+#hud-status { color: #9fe39a; font-weight: 700; font-size: 15px; letter-spacing: 0.04em; visibility: hidden; }
+#hud-status.on { visibility: visible; }
+#hud-rockets { color: #ffb25a; letter-spacing: 0.08em; }
 #hud-right { position: absolute; right: 16px; top: 14px; font: 600 24px "Segoe UI", system-ui, sans-serif; text-align: right; text-shadow: 0 1px 4px rgba(0,0,0,0.7); }
 #hud-right .small { font-size: 15px; opacity: 0.85; }
 #target { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -34,15 +33,15 @@ html, body {
 #target-dist { position: absolute; margin: 22px 0 0 -30px; width: 60px; text-align: center; font: 600 12px "Segoe UI", system-ui, sans-serif; color: #ffb4a8; text-shadow: 0 1px 3px #000; }
 #target.on-screen #target-arrow, #target:not(.on-screen) #target-ring { display: none; }
 #btn-fire { position: absolute; right: 92px; bottom: 36px; width: 96px; height: 96px; border-radius: 50%; font: 700 17px "Segoe UI", system-ui, sans-serif; letter-spacing: 0.06em; color: #fff; background: rgba(217,75,75,0.65); border: 3px solid rgba(255,255,255,0.8); touch-action: none; cursor: pointer; }
-#btn-fire:active, #btn-fire.down { background: rgba(240,90,90,0.95); }
+#btn-fire:active, #btn-fire.down, #btn-rocket:active, #btn-rocket.down { background: rgba(240,90,90,0.95); }
+#btn-rocket { position: absolute; right: 28px; bottom: 150px; width: 84px; height: 84px; border-radius: 50%; font: 700 13px "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em; color: #fff; background: rgba(242,150,50,0.7); border: 3px solid rgba(255,255,255,0.8); touch-action: none; cursor: pointer; }
 
-/* Aim circle (where the mouse points) and nose cross (where the plane points) */
-#aim, #nose { position: absolute; left: 0; top: 0; will-change: transform; }
-#aim { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid rgba(255,255,255,0.9); border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,0.6); }
-#nose { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+/* Crosshair: where the gun points */
+#nose { position: absolute; left: 0; top: 0; will-change: transform; }
+#nose { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
 #nose::before, #nose::after { content: ""; position: absolute; background: #f2c14e; box-shadow: 0 0 2px rgba(0,0,0,0.7); }
-#nose::before { left: 7px; top: 0; width: 2px; height: 16px; }
-#nose::after { left: 0; top: 7px; width: 16px; height: 2px; }
+#nose::before { left: 10px; top: 0; width: 2px; height: 22px; }
+#nose::after { left: 0; top: 10px; width: 22px; height: 2px; }
 .hidden { display: none !important; }
 
 #flash { position: absolute; inset: 0; background: #ff4a3a; opacity: 0; transition: opacity 0.5s; }
@@ -105,12 +104,14 @@ html, body {
   display: grid; place-items: center;
 }
 #stick-knob { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.55); border: 2px solid #fff; pointer-events: none; }
-#slider {
-  position: absolute; right: 26px; bottom: 90px; width: 46px; height: 170px; border-radius: 12px; overflow: hidden;
+#lift {
+  position: absolute; right: 26px; bottom: 90px; width: 46px; height: 170px; border-radius: 23px;
   background: rgba(0,0,0,0.35); border: 2px solid rgba(255,255,255,0.5); touch-action: none;
 }
-#slider-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(242,193,78,0.75); pointer-events: none; }
-#slider span { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font: 600 11px "Segoe UI", system-ui, sans-serif; color: #fff; letter-spacing: 0.08em; pointer-events: none; }
+#lift-knob { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(255,255,255,0.55); border: 2px solid #fff; pointer-events: none; }
+#lift span { position: absolute; left: 0; right: 0; text-align: center; font: 600 10px "Segoe UI", system-ui, sans-serif; color: #fff; letter-spacing: 0.06em; pointer-events: none; opacity: 0.85; }
+#lift .up { top: 4px; }
+#lift .dn { bottom: 4px; }
 #rudder {
   position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); width: 220px; height: 44px; border-radius: 22px;
   background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.5); touch-action: none;
@@ -138,14 +139,6 @@ html, body {
 #fullscreen .icon-exit, #fullscreen.is-full .icon-enter { display: none; }
 #fullscreen.is-full .icon-exit { display: block; }
 
-/* ---- take-off button (beginner mode, on the ground) ---- */
-#btn-takeoff {
-  position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 14px 34px; border-radius: 14px;
-  font: 700 20px "Segoe UI", system-ui, sans-serif; letter-spacing: 0.06em; color: #fff; cursor: pointer; touch-action: manipulation;
-  background: rgba(60,160,90,0.85); border: 3px solid rgba(255,255,255,0.85); box-shadow: 0 4px 14px rgba(0,0,0,0.45);
-}
-#btn-takeoff:active { background: rgba(80,190,110,1); }
-
 /* ---- phones and other small screens: keep the picture clear ----
    In landscape a phone is only ~375 px tall, so everything shrinks: the HUD is one small line, the buttons
    are slim, the key-hint line is gone (there is no keyboard) and the controls hug the corners. */
@@ -155,9 +148,8 @@ html, body {
   .hud-row { gap: 6px; }
   #hud-flight .hud-label { display: none; }
   #hud-flight .hud-row:first-child::before { content: "SPEED"; font-size: 10px; letter-spacing: 0.08em; opacity: 0.8; }
-  .bar { width: 72px; height: 7px; }
-  #hud-stall, #hud-stall.ground { position: fixed; left: 50%; top: 46px; transform: translateX(-50%); font-size: 13px; letter-spacing: 0.03em; background: rgba(0,0,0,0.45); padding: 3px 12px; border-radius: 12px; white-space: nowrap; }
-  #hud-stall:not(.on) { display: none; }
+  #hud-status { position: fixed; left: 50%; top: 46px; transform: translateX(-50%); font-size: 13px; letter-spacing: 0.03em; background: rgba(0,0,0,0.45); padding: 3px 12px; border-radius: 12px; white-space: nowrap; }
+  #hud-status:not(.on) { display: none; }
   #hud-right { right: max(12px, env(safe-area-inset-right)); top: 6px; font-size: 18px; }
   #hud-right .small { font-size: 11px; }
   #hud-right > div { display: inline; margin-left: 8px; }
@@ -167,22 +159,19 @@ html, body {
   #debug-text { bottom: 8px; font-size: 11px; }
   #target-ring { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
   #target-arrow { transform-origin: 9px 11px; }
-  #aim { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
 
   #touch-buttons { top: 6px; gap: 6px; }
   #touch-buttons button { font-size: 12px; padding: 5px 10px; border-width: 1.5px; border-radius: 9px; }
   #stick { left: max(16px, env(safe-area-inset-left)); bottom: 14px; width: 112px; height: 112px; }
   #stick-knob { width: 46px; height: 46px; }
-  #slider { right: max(14px, env(safe-area-inset-right)); bottom: 14px; width: 36px; height: 110px; }
-  #btn-fire { right: calc(max(14px, env(safe-area-inset-right)) + 52px); bottom: 14px; width: 76px; height: 76px; font-size: 14px; border-width: 2px; }
-  #btn-takeoff { bottom: 16px; padding: 10px 24px; font-size: 16px; }
+  #lift { right: max(14px, env(safe-area-inset-right)); bottom: 14px; width: 36px; height: 120px; }
+  #btn-fire { right: calc(max(14px, env(safe-area-inset-right)) + 52px); bottom: 14px; width: 70px; height: 70px; font-size: 13px; border-width: 2px; }
+  #btn-rocket { right: calc(max(14px, env(safe-area-inset-right)) + 52px); bottom: 92px; width: 62px; height: 62px; font-size: 10px; border-width: 2px; }
   #rudder { bottom: 14px; width: 170px; height: 36px; }
   #rudder-knob { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
   #rudder span { display: none; }
 }
-/* the FIRE button sits right of the stick-free side: with no throttle slider (beginner) it moves to the corner */
 @media (pointer: coarse), (max-height: 560px) {
-  body.assist #btn-fire { right: max(18px, env(safe-area-inset-right)); }
   #menu { padding: 8px; gap: 8px; justify-content: flex-start; }
   #menu-title { font-size: 28px; margin-top: 4px; }
   #menu.home #menu-title { font-size: 30px; }

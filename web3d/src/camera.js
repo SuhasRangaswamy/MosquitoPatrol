@@ -1,7 +1,7 @@
-// Chase camera (proposal section 4): behind and above the plane, smoothed, looks a little ahead,
-// copies part of the bank, widens its field of view with speed, and never goes through a wall.
+// Chase camera: behind and above the helicopter, smoothed, looking along the gun's aim so the crosshair
+// is the middle of the screen, and never going through a wall.
 import * as THREE from 'three';
-import { CAMERA, FLIGHT } from './config.js';
+import { CAMERA } from './config.js';
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const tmp = new THREE.Vector3();
@@ -16,17 +16,16 @@ export class ChaseCamera {
     this.blocked = 0;                            // how much a wall shortened the camera arm (debug)
   }
 
-  // Jump straight behind the plane (start and respawn).
-  snap(position, forward, colliders) {
-    this.follow.copy(forward);
+  // Jump straight behind the helicopter (start, respawn, switching views).
+  snap(position, aim, colliders) {
+    this.follow.copy(aim);
     this.desired(position, this.pos);
     this.clamp(position, colliders);
-    this.apply(position, forward, WORLD_UP, FLIGHT.minSpeed);
+    this.apply(position, aim);
   }
 
-  // Behind and above. The arm's slope is limited: in a dive the camera rises behind the plane, but in a
-  // climb it never drops far below it (that would put it under the floor right after take-off, or
-  // after a stall that ends on the ground while the smoothed direction still points down).
+  // Behind and above. The arm's slope is limited so the camera never ends up under the floor when the gun
+  // points steeply up, nor straight overhead when it points down.
   desired(position, out) {
     arm.copy(this.follow);
     arm.y = Math.max(CAMERA.armMinY, Math.min(CAMERA.armMaxY, arm.y));
@@ -34,7 +33,7 @@ export class ChaseCamera {
     return out.copy(position).addScaledVector(arm, -CAMERA.distance).addScaledVector(WORLD_UP, CAMERA.height);
   }
 
-  // Pull the camera in front of anything between it and the plane.
+  // Pull the camera in front of anything between it and the helicopter.
   clamp(position, colliders) {
     dir.copy(this.pos).sub(position);
     const len = dir.length();
@@ -53,26 +52,18 @@ export class ChaseCamera {
     } else this.blocked = 0;
   }
 
-  update(dt, position, forward, up, speed, colliders) {
-    this.follow.lerp(forward, 1 - Math.exp(-CAMERA.turnFollow * dt)).normalize();
+  update(dt, position, aim, colliders) {
+    this.follow.lerp(aim, 1 - Math.exp(-CAMERA.turnFollow * dt)).normalize();
     this.pos.lerp(this.desired(position, tmp), 1 - Math.exp(-CAMERA.follow * dt));
     this.clamp(position, colliders);
-    this.apply(position, forward, up, speed);
+    this.apply(position, aim);
   }
 
-  // During a crash the camera stays where it is and watches the wreck fall.
-  watch(position) {
-    this.camera.up.set(0, 1, 0);
-    this.camera.lookAt(position);
-  }
-
-  apply(position, forward, up, speed) {
+  apply(position, aim) {
     const cam = this.camera;
     cam.position.copy(this.pos);
-    cam.up.copy(WORLD_UP).lerp(up, CAMERA.rollShare).normalize();
-    cam.lookAt(tmp.copy(position).addScaledVector(forward, CAMERA.lookAhead));
-    const k = Math.max(0, Math.min(1, (speed - FLIGHT.minSpeed) / (FLIGHT.maxSpeed - FLIGHT.minSpeed)));
-    const fov = CAMERA.fov + (CAMERA.fovFast - CAMERA.fov) * k * k;
-    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    cam.up.copy(WORLD_UP);
+    cam.lookAt(tmp.copy(position).addScaledVector(aim, CAMERA.lookAhead));
+    if (Math.abs(cam.fov - CAMERA.fov) > 0.05) { cam.fov = CAMERA.fov; cam.updateProjectionMatrix(); }
   }
 }

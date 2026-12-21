@@ -1,6 +1,6 @@
-// ?debug: draws every collision box as a wireframe and the plane's collision sphere.
+// ?debug: draws every collision box as a wireframe and the helicopter's collision sphere.
 import * as THREE from 'three';
-import { FLIGHT } from './config.js';
+import { HELI } from './config.js';
 
 export function createDebugView(scene, colliders) {
   const positions = [];
@@ -20,7 +20,7 @@ export function createDebugView(scene, colliders) {
   boxes.renderOrder = 10;
   scene.add(boxes);
 
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(FLIGHT.radius, 16, 10),
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(HELI.radius, 16, 10),
     new THREE.MeshBasicMaterial({ color: 0xffe14a, wireframe: true, depthTest: false, transparent: true, opacity: 0.6 }));
   sphere.renderOrder = 11;
   scene.add(sphere);

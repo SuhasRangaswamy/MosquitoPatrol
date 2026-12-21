@@ -1,4 +1,4 @@
-// HTML heads-up display: speed, throttle, stall warning, score, the aim circle and nose cross
+// HTML heads-up display: speed, altitude, rockets, score, the crosshair
 // and the nearest-mosquito marker (projected from 3D each frame), and the debug text.
 import * as THREE from 'three';
 
@@ -8,15 +8,15 @@ const tmp = new THREE.Vector3();
 export class Hud {
   constructor() {
     this.speed = $('hud-speed');
-    this.throttle = $('hud-throttle');
-    this.stall = $('hud-stall');
+    this.alt = $('hud-alt');
+    this.rockets = $('hud-rockets');
+    this.status = $('hud-status');
     this.score = $('hud-score');
     this.best = $('hud-best');
     this.targetEl = $('target');
     this.targetDist = $('target-dist');
     this.targetArrow = $('target-arrow');
-    this.aim = $('aim');
-    this.nose = $('nose');
+    this.cross = $('nose');
     this.flashEl = $('flash');
     this.debugText = $('debug-text');
     this.help = $('help');
@@ -39,30 +39,20 @@ export class Hud {
     el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px)`;
   }
 
-  update({ speed, throttle, stalled, taking, assist, score, best, target, ground, camera, aimPoint, nosePoint, showMarkers, mouseAim }) {
+  update({ speed, altitude, rockets, maxRockets, onGround, score, best, target, camera, aimPoint, showMarkers }) {
     this.set('speed', this.speed, speed.toFixed(1));
-    this.set('throttle', this.throttle, Math.round(throttle * 100), (el, v) => { el.style.width = `${v}%`; });
-    // One status line: stall warning in the air; landing help on the ground.
-    const status = stalled ? 'STALL'
-      : ground && taking ? 'TAKING OFF\u2026'
-      : ground && assist ? 'ON THE GROUND \u00b7 press TAKE OFF'
-      : ground === 'slow' ? 'ON THE GROUND \u00b7 add throttle to roll, then pull up to take off'
-      : ground === 'ready' ? 'ON THE GROUND \u00b7 pull up to take off' : '';
-    this.set('stall', this.stall, status, (el, v) => {
-      el.textContent = v;
-      el.classList.toggle('on', v !== '');
-      el.classList.toggle('ground', v.startsWith('ON THE GROUND') || v.startsWith('TAKING'));
-    });
+    this.set('alt', this.alt, Math.max(0, altitude).toFixed(1));
+    this.set('rockets', this.rockets, rockets, (el, v) => { el.textContent = '\u25B0'.repeat(v) + '\u25B1'.repeat(maxRockets - v); });
+    const status = onGround ? 'ON THE FLOOR \u00b7 climb to take off' : '';
+    this.set('status', this.status, status, (el, v) => { el.textContent = v; el.classList.toggle('on', v !== ''); });
     this.set('score', this.score, String(score));
     this.set('best', this.best, String(best));
     const w = window.innerWidth, h = window.innerHeight;
     if (showMarkers) {
-      this.place(this.nose, nosePoint, camera, w, h);
-      if (mouseAim) this.place(this.aim, aimPoint, camera, w, h); else this.aim.classList.add('hidden');
+      this.place(this.cross, aimPoint, camera, w, h);
       this.placeTarget(target, camera, w, h);
     } else {
-      this.nose.classList.add('hidden');
-      this.aim.classList.add('hidden');
+      this.cross.classList.add('hidden');
       this.targetEl.classList.add('hidden');
     }
   }

@@ -1,8 +1,8 @@
-// The mosquitoes: spawning, wandering through the house, startling when the plane comes near, and the
+// The mosquitoes: spawning, wandering through the house, startling when the helicopter comes near, and the
 // bullet hit test. No renderer code here (render/mosquito.js draws whatever is in `list`).
 //
 // Each mosquito: pos, vel, dir (unit, where it faces), t (seconds alive, drives the wing beat),
-// phase, wp (the waypoint it is flying to), timid (some scatter when the plane gets close).
+// phase, wp (the waypoint it is flying to), timid (some scatter when the helicopter gets close).
 import * as THREE from 'three';
 import { MOSQUITO, HOUSE } from './config.js';
 
@@ -85,7 +85,7 @@ export class Swarm {
       let speed = MOSQUITO.speed;
       const want = tmp2.set(0, 0, 0);
       if (m.wp) want.subVectors(m.wp, m.pos).normalize();
-      // Startled: dash away from the plane for a moment.
+      // Startled: dash away from the helicopter for a moment.
       const dPlane = m.pos.distanceTo(planePos);
       if (m.timid && dPlane < MOSQUITO.fleeRange) m.startled = 0.8;
       if (m.startled > 0) {

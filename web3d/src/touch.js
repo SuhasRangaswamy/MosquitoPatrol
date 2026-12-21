@@ -1,21 +1,21 @@
-// On-screen controls for touch (and mouse): a joystick on the left, a throttle slider on the right,
-// and small buttons. Markup is in index.html (#touch). Shown only for the joystick and motion schemes.
+// On-screen controls for touch (and mouse): a joystick on the left, a spring-loaded lift lever, a rudder slider (advanced mode),
+// FIRE and ROCKET buttons and small buttons. Markup is in index.html (#touch). Shown only for the joystick and motion schemes.
 const $ = (id) => document.getElementById(id);
 
 export class TouchUI {
-  constructor({ onThrottle, onTakeoff, onView, onCalibrate, onReset, onPause }) {
+  constructor({ onView, onCalibrate, onReset, onPause }) {
     this.root = $('touch');
     this.stickEl = $('stick');
     this.knob = $('stick-knob');
-    this.slider = $('slider');
-    this.fill = $('slider-fill');
+    this.lever = $('lift');
     this.x = 0; this.y = 0;            // stick, -1..1, y + is down
     this.yaw = 0;                      // rudder slider, -1..1, springs back to 0
     this.rudderEl = $('rudder');
     this.calBtn = $('btn-cal');
 
     this.bindStick();
-    this.bindSlider(onThrottle);
+    this.bindLever();
+    this.lift = 0;                     // lift lever, -1 (down) .. 1 (up), springs back to 0
     this.bindRudder();
     this.firing = false;
     this.fireBtn = $('btn-fire');
@@ -24,22 +24,26 @@ export class TouchUI {
     this.fireBtn.addEventListener('pointerup', fire(false));
     this.fireBtn.addEventListener('pointercancel', fire(false));
     $('btn-view').addEventListener('click', onView);
-    this.takeoffBtn = $('btn-takeoff');
-    this.takeoffBtn.addEventListener('click', onTakeoff);
+    this.rocket = false;
+    this.rocketBtn = $('btn-rocket');
+    const rocket = (on) => (e) => { this.rocket = on; this.rocketBtn.classList.toggle('down', on); if (on) this.rocketBtn.setPointerCapture(e.pointerId); e.preventDefault(); };
+    this.rocketBtn.addEventListener('pointerdown', rocket(true));
+    this.rocketBtn.addEventListener('pointerup', rocket(false));
+    this.rocketBtn.addEventListener('pointercancel', rocket(false));
     $('btn-reset').addEventListener('click', onReset);
     $('btn-pause').addEventListener('click', onPause);
     this.calBtn.addEventListener('click', onCalibrate);
   }
 
   // scheme: 'joystick' shows the stick, 'motion' shows the Calibrate button instead; keyboard hides it all.
-  // The rudder slider only appears in advanced mode (beginner mode steers the rudder itself).
+  // The rudder slider only appears in advanced mode (beginner mode turns with the stick).
   show(scheme, mode) {
     this.rudderEl.classList.toggle('hidden', scheme === 'keyboard' || mode !== 'advanced');
     this.fireBtn.classList.toggle('hidden', scheme === 'keyboard');
-    // beginner mode has a constant speed: no throttle slider; advanced has no take-off button
-    this.slider.classList.toggle('hidden', mode !== 'advanced');
+    this.rocketBtn.classList.toggle('hidden', scheme === 'keyboard');
+    this.lever.classList.toggle('hidden', scheme === 'keyboard');
     this.mode = mode; this.scheme = scheme;
-    if (scheme === 'keyboard') this.firing = false;
+    if (scheme === 'keyboard') { this.firing = false; this.rocket = false; this.setLift(0); }
     if (mode !== 'advanced') this.setYaw(0);
     this.root.classList.toggle('hidden', scheme === 'keyboard');
     this.stickEl.classList.toggle('hidden', scheme !== 'joystick');
@@ -75,21 +79,28 @@ export class TouchUI {
     this.knob.style.transform = 'translate(0, 0)';
   }
 
-  bindSlider(onThrottle) {
+  setLift(v) {
+    this.lift = v;
+    document.getElementById('lift-knob').style.transform = `translateY(${-v * this.leverTravel()}px)`;
+  }
+
+  leverTravel() { return Math.max(10, this.lever.getBoundingClientRect().height / 2 - 20); }
+
+  bindLever() {
     const set = (e) => {
-      const r = this.slider.getBoundingClientRect();
-      onThrottle(Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)));
+      const r = this.lever.getBoundingClientRect();
+      this.setLift(Math.max(-1, Math.min(1, -((e.clientY - r.top) / r.height - 0.5) * 2.3)));
     };
-    this.slider.addEventListener('pointerdown', (e) => {
-      this.slider.setPointerCapture(e.pointerId);
-      this.sliding = e.pointerId;
+    this.lever.addEventListener('pointerdown', (e) => {
+      this.lever.setPointerCapture(e.pointerId);
+      this.leverPointer = e.pointerId;
       set(e);
       e.preventDefault();
     });
-    this.slider.addEventListener('pointermove', (e) => { if (this.sliding === e.pointerId) set(e); });
-    const end = (e) => { if (this.sliding === e.pointerId) this.sliding = null; };
-    this.slider.addEventListener('pointerup', end);
-    this.slider.addEventListener('pointercancel', end);
+    this.lever.addEventListener('pointermove', (e) => { if (this.leverPointer === e.pointerId) set(e); });
+    const end = (e) => { if (this.leverPointer === e.pointerId) { this.leverPointer = null; this.setLift(0); } };
+    this.lever.addEventListener('pointerup', end);
+    this.lever.addEventListener('pointercancel', end);
   }
 
   setYaw(v) {
@@ -113,11 +124,4 @@ export class TouchUI {
     this.rudderEl.addEventListener('pointerup', end);
     this.rudderEl.addEventListener('pointercancel', end);
   }
-
-  // The TAKE OFF button shows only in beginner mode, on the ground (and on touch schemes; the keyboard uses T).
-  setTakeoff(onGround) {
-    this.takeoffBtn.classList.toggle('hidden', !(onGround && this.mode !== 'advanced' && this.scheme !== 'keyboard'));
-  }
-
-  setThrottle(t) { this.fill.style.height = `${Math.round(t * 100)}%`; }
 }

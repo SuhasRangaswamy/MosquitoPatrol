@@ -26,6 +26,28 @@ export function createBullets() {
   return group;
 }
 
+// Rockets: a small white body with a red nose cone, drawn as two instanced meshes.
+export function createRockets() {
+  const CAP = 16;
+  const group = new THREE.Group();
+  const bodyGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.032, 8).rotateZ(-Math.PI / 2);
+  const noseGeo = new THREE.ConeGeometry(0.0035, 0.01, 8).rotateZ(-Math.PI / 2).translate(0.021, 0, 0);
+  const body = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: '#ece4cc', roughness: 0.5 }), CAP);
+  const nose = new THREE.InstancedMesh(noseGeo, new THREE.MeshStandardMaterial({ color: '#d94b4b', roughness: 0.5 }), CAP);
+  for (const m of [body, nose]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; group.add(m); }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), X = new THREE.Vector3(1, 0, 0);
+  group.userData.update = (list) => {
+    const n = Math.min(list.length, CAP);
+    for (let i = 0; i < n; i++) {
+      q.setFromUnitVectors(X, list[i].dir);
+      m4.compose(list[i].pos, q, one);
+      body.setMatrixAt(i, m4); nose.setMatrixAt(i, m4);
+    }
+    for (const m of [body, nose]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+  };
+  return group;
+}
+
 // Particles: { pos, vel, life, max, r, color:[r,g,b] }, owned by gun.js and drawn here.
 export function createParticles() {
   const CAP = 300;
