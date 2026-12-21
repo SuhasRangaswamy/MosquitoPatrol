@@ -17,7 +17,7 @@
 // is taken from the mesh's world bounds, so nothing is typed in twice. Only quarter-turns are used,
 // so those bounds are exact.
 //
-// Returns { group, colliders, lights, spawn, landmarks }.
+// Returns { group, colliders, lights, lamps, spawn, landmarks }. `lamps` are the glowing light spots (Vector3) the mosquitoes gather round.
 import * as THREE from 'three';
 import { HOUSE } from './config.js';
 import { Colliders } from './collision.js';
@@ -45,6 +45,7 @@ export function createHouse() {
   const colliders = new Colliders();
   const solids = [];                        // [mesh, name]: collision boxes come from world bounds
   const lights = [];
+  const lamps = [];
 
   // Box of size (w, h, d) centred at (x, y, z) in `parent`; solid if named.
   function block(parent, w, h, d, mat, x, y, z, name = null, { cast = true } = {}) {
@@ -66,7 +67,7 @@ export function createHouse() {
     group.add(g);
     return g;
   }
-  const ctx = { group, block, span, place, lights, solids };
+  const ctx = { group, block, span, place, lights, lamps, solids };
 
   buildShell(ctx);
   buildPartitions(ctx);
@@ -87,7 +88,7 @@ export function createHouse() {
   const merged = mergeStatic(group);
 
   return {
-    group, colliders, lights, merged,
+    group, colliders, lights, lamps, merged,
     spawn: { position: new THREE.Vector3(-5.6, 1.5, 1.0), heading: 0 },   // living room, facing east
     landmarks: {
       diningTable: { x: DINING.x, z: DINING.z, top: 0.775, legX: DINING.x - 0.78, legZ: DINING.z - 0.4 },
@@ -580,7 +581,7 @@ function buildUpperFloor(ctx) {
 // ---------------------------------------------------------------------------------------------
 // Lighting
 
-function buildLights({ group, block, span, place, lights }) {
+function buildLights({ group, block, span, place, lights, lamps }) {
   group.add(new THREE.HemisphereLight(0xfff4e0, 0xc9b28e, 1.25));   // light ground colour, so ceilings aren't brown
 
   const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
@@ -602,6 +603,7 @@ function buildLights({ group, block, span, place, lights }) {
     return l;
   };
   const glow = (x, y, z, size) => {
+    lamps.push(new THREE.Vector3(x, y, z));
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     s.scale.set(size, size, 1);
     s.position.set(x, y, z);

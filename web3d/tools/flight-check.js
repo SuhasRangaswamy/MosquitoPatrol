@@ -111,6 +111,33 @@
   // 11 Sanity: the spawn is free and the house has its collision boxes.
   s.newGame();
   check('spawn is free', clear(f.position) && s.house.colliders.boxes.length > 100, `${s.house.colliders.boxes.length} boxes`);
+  // 12 Lamps: over 45 s, lamp-loving mosquitoes spend much more time within 1.3 m of a lamp than the others.
+  reset('beginner', true); s.swarm.clear();
+  s.swarm.elapsed = 400;                       // full population
+  s.swarm.update(0, f.position);
+  for (const m of s.swarm.list) m.timid = false;
+  const lamps = s.house.lamps;
+  let nf = 0, tf = 0, nw = 0, tw = 0;
+  run(15);
+  for (let sec = 0; sec < 45; sec++) {
+    run(1);
+    for (const m of s.swarm.list) {
+      const n = lamps.some((l) => l.distanceTo(m.pos) < 1.3);
+      if (m.fond) { tf++; if (n) nf++; } else { tw++; if (n) nw++; }
+    }
+  }
+  check('mosquitoes gather at lamps', lamps.length >= 6 && tf > 0 && nf / tf > 0.2 && nf / tf > 3 * (nw / Math.max(tw, 1)), `${lamps.length} lamps; lamp-lovers near a lamp ${(100 * nf / tf).toFixed(0)}% of the time, others ${(100 * nw / Math.max(tw, 1)).toFixed(0)}%`);
+
+  // 13 Sound and quality: events reach the sound module (muted without a click), quality levels apply.
+  let heard = 0; const old = s.gun.onSound; s.gun.onSound = (t) => { heard++; old?.(t); };
+  reset('beginner', true); s.swarm.list.length = 0;
+  keys(['KeyF']); run(0.5); keys([]); keys(['KeyG']); run(0.05); keys([]); run(3);
+  s.gun.onSound = old;
+  s.set('quality', 'low'); const lowRatio = s.renderer.getPixelRatio(); const lowShadow = s.renderer.shadowMap.enabled;
+  s.set('quality', 'high'); const hiShadow = s.renderer.shadowMap.enabled;
+  s.set('quality', 'auto');
+  check('sound events and quality levels', heard >= 4 && lowShadow === false && hiShadow === true && lowRatio <= 1, `${heard} sound events, low: ratio ${lowRatio}, shadows ${lowShadow}; high: shadows ${hiShadow}`);
+
   keys([]); s.newGame();
   console.log(results.join('\n'));
   return results;

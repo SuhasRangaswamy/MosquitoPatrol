@@ -92,6 +92,9 @@ export const MOSQUITO = {
   respawnDelay: 1.5,        // seconds before a killed mosquito is replaced
   minSpawnDistance: 2.5,    // never appears closer to the helicopter than this
   points: 10,
+  lampLovers: 0.55,         // share that hang around the lamps
+  lampRadius: [0.35, 0.9],  // how far from a lamp they circle
+  lampStay: [8, 16],        // seconds before moving on to another lamp or wandering
 };
 
 // Chase camera: behind and above the helicopter, looking along the gun's aim so the crosshair is the

@@ -9,6 +9,7 @@ const touchOnly = typeof matchMedia === 'function' && matchMedia('(pointer: coar
 export const SCHEMES = ['keyboard', 'joystick', 'motion'];
 export const VIEWS = ['chase', 'fpv'];
 export const MODES = ['beginner', 'advanced'];
+export const QUALITIES = ['auto', 'high', 'low'];
 
 const DEFAULTS = {
   scheme: touchOnly ? 'joystick' : 'keyboard',
@@ -17,6 +18,8 @@ const DEFAULTS = {
   invertLook: false,        // mouse / right stick up aims the gun down
   mouseSens: 1,             // multiplier for mouse-aim
   tiltSens: 1,              // multiplier for phone motion (higher = less tilt needed)
+  sound: true,              // effects and rotor noise
+  quality: 'auto',          // auto | high | low (see quality.js)
   showHelp: true,           // the key reminder line at the bottom
 };
 
@@ -28,6 +31,7 @@ function load() {
     if (!SCHEMES.includes(out.scheme)) delete out.scheme;
     if (!VIEWS.includes(out.view)) delete out.view;
     if (!MODES.includes(out.flightMode)) delete out.flightMode;
+    if (!QUALITIES.includes(out.quality)) delete out.quality;
     return out;
   } catch { return {}; }   // storage blocked or corrupt: use the defaults
 }

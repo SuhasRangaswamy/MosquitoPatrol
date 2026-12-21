@@ -126,8 +126,12 @@ html, body {
 
 #loading {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 14px;
   background: #1a1a1a; color: #fff; font: 600 28px "Segoe UI", system-ui, sans-serif; z-index: 10;
 }
+#loading-bar-box { width: min(320px, 70vw); height: 8px; border-radius: 4px; background: rgba(255,255,255,0.15); overflow: hidden; }
+#loading-bar { width: 4%; height: 100%; background: #f0a830; transition: width 0.2s; }
+#loading-label { font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.75); }
 
 #fullscreen {
   position: fixed; right: 10px; bottom: 10px; z-index: 5; width: 44px; height: 44px; padding: 0;

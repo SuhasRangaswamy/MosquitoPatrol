@@ -25,6 +25,7 @@ export class Gun {
     this.shots = 0;
     this.launched = 0;
     this.onKill = null;           // (mosquito) => void
+    this.onSound = null;          // (type, pos) => void: shot | rocket | boom | pop
   }
 
   clear() {
@@ -51,6 +52,7 @@ export class Gun {
     if (assist) this.assistAim(pos, dir, BULLET.assistCone, BULLET.assistRange, BULLET.speed);
     this.bullets.push({ pos, dir, life: BULLET.life });
     this.shots++;
+    this.onSound?.('shot', pos);
     this.burst(pos, [1, 0.8, 0.3], 3, 0.25, 0.004, 0.08);                  // muzzle flash
   }
 
@@ -84,6 +86,7 @@ export class Gun {
     const dir = aim.clone();
     this.rockets.push({ pos, dir, speed: ROCKET.speed0, life: ROCKET.life, smoke: 0 });
     this.launched++;
+    this.onSound?.('rocket', pos);
     this.burst(pos, [1, 0.9, 0.6], 8, 0.5, 0.006, 0.25);
     return true;
   }
@@ -147,6 +150,7 @@ export class Gun {
 
   // A rocket goes off: every mosquito inside the blast dies.
   explode(pos) {
+    this.onSound?.('boom', pos);
     this.burst(pos, [1, 0.55, 0.15], 34, 1.6, 0.012, 0.6);
     this.burst(pos, [1, 0.95, 0.7], 10, 0.5, 0.02, 0.3);
     this.burst(pos, [0.45, 0.42, 0.4], 16, 0.7, 0.014, 0.9);
@@ -159,6 +163,7 @@ export class Gun {
     this.burst(m.pos, [1, 0.35, 0.2], 18, 1.1, 0.007, 0.5);
     this.burst(m.pos, [0.9, 0.9, 0.8], 6, 0.5, 0.005, 0.6);
     this.swarm.kill(m);
+    this.onSound?.('pop', m.pos);
     if (this.onKill) this.onKill(m);
   }
 

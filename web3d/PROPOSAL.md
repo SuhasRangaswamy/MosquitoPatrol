@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Status | Proposal accepted. **Aircraft changed 2026-12-21: helicopter gunship with machine gun and rockets (airplane removed).** **P1 (fly in a box) done 2026-12-20**: arcade flight, mouse-aim, chase camera and box collisions in a code-built **two-storey house** (14 × 10 m, stairs and a stairwell between the floors, added 2026-12-20 at the developer's request), with landing and take-off. Next: P2 (shoot mosquitoes). Not yet hosted |
+| Status | Proposal accepted. **Aircraft: helicopter gunship with machine gun and rockets (the airplane was removed 2026-12-21).** Done: P1 (fly), P2 (shoot; **no attacking mosquitoes, by decision 2026-12-21**), the code-built two-storey house with lamps, stairs and mosquitoes that gather at lamps, loading screen, sound, adaptive quality, touch / gamepad / phone-tilt controls, hosted at `/3d/`. **Left: Kenney CC0 furniture models and a JSON layout (needs a download OK), the Blender house (only if the code-built look falls short), then P6 / P7 (later)** |
 | Created | 2026-12-17 |
 | Follows | `web/PROPOSAL.md` (phase 1: 2D browser port; phase 2: 3D *looks* with 2D gameplay). This is **phase 3: 3D gameplay** |
 | Target browsers | Microsoft Edge and Google Chrome, desktop first; touch phones and tablets second |
@@ -22,7 +22,7 @@ Turn Mosquito Patrol into a true 3D game:
 2. **The home is a 3D model.** Several connected rooms (to start: living room, hallway, kitchen) with furniture the plane must avoid, windows mosquitoes come in through, lamps they gather around.
 3. **Flight dynamics in two steps.** Start with *basic* (arcade) flight dynamics that are fun and forgiving. Design the code so a *full* flight model (forces, angle of attack, stalls, inertia) can replace it later without touching the rest of the game.
 4. **Runs in the browser**, no install, hosted on GitHub Pages next to the current game.
-5. **Same game at heart:** auto-fire gun, kill streak unlocks homing missiles, 3 lives, score, high score.
+5. **Same game at heart, adapted (2026-12-21):** score and high score; a machine gun and unguided rockets fired by buttons (nothing automatic); no lives, no game over and no attacking mosquitoes, by the developer's decisions.
 
 **Out of scope for the first release:** the full flight model, multiplayer, sound design beyond placeholders, a level editor, the Godot version (it stays 2D, see D-G1).
 
@@ -75,6 +75,8 @@ Alternatives looked at and not recommended: **Babylon.js** (good, has physics bu
 
 ## 5. Flight dynamics
 
+> **2026-12-21: history.** Everything in this section describes the airplane, which has been removed. The helicopter's flight model is `src/flight/heli.js` (beginner: velocity command; advanced: tilt and drift; numbers in `HELI`, `src/config.js`) and is described in the 2026-12-21 change-log entry and `README.md`. The one-interface idea (5.1) still holds: a later full model (P6) would be a rigid-body helicopter behind `HeliFlight`'s interface.
+
 ### 5.1 Design: one interface, two models
 
 ```
@@ -121,6 +123,8 @@ Rule: stage 2 must still be fun with assist mode on. A "realistic" setting can t
 ---
 
 ## 6. Gameplay in 3D
+
+> **2026-12-21: partly history.** Controls (6.1) are now W/S, A/D, Q/E, Space/C, mouse aim in an 80° cone, separate gun and rocket buttons (see `README.md`). Mosquitoes (6.2) wander, gather at lamps and flee; they **do not attack** (decided 2026-12-21). Lives, crashes and kill-streak missiles (6.3 rows, 6.5) were dropped: every contact with the house is a bump, rockets are a normal weapon with limited ammo.
 
 ### 6.1 Controls
 
@@ -284,12 +288,12 @@ web3d/
 |---|---|---|---|
 | P0 | Approval | This proposal approved; D-R1, D-R2, D-A1 decided | ☑ 2026-12-20 (D-A1 stays open until P3) |
 | P1 | Fly in a box | `web3d/` serves; arcade flight in one code-built room with walls as `COL_` boxes; chase camera with wall avoidance; keyboard + mouse-aim; `?debug` shows collision boxes, plane sphere, FPS | ☑ 2026-12-20. Scripted checks pass (section 11); hand-flying with a real mouse and pointer lock still to try in Edge and Chrome |
-| P2 | Shoot mosquitoes | Gun (ray-tested bullets), mosquitoes with wander/attack/flee, score, lives, game over, restart, high score | ◐ gun, wandering and fleeing mosquitoes, score and high score done (2026-12-20); no lives or game over by decision, attacking mosquitoes not yet |
-| P3 | Furnished room | Kenney furniture placed from a JSON layout; plane bumps and crashes; mosquitoes gather at lamps; reused detailed plane and mosquito models | ◐ code-built furniture in every room, bumps and crashes done (2026-12-20); Kenney models and mosquitoes still to do |
-| P4 | The home | Blender-built 3-room `house.glb` (living room, hallway, kitchen) with `COL_`, `SPAWN_`, `LAMP_` nodes; loading screen; off-screen mosquito marker | ◐ the layout exists in code (2026-12-20): two floors, 7 rooms and spaces, stairs. Still open: Blender version (only if the code-built look falls short), loading screen, mosquito marker |
-| P5 | Missiles and polish | Streak missiles in 3D; touch and gamepad controls; adaptive quality (from phase 2 M12); hosted at `/3d/` | ☐ |
-| P6 | Full flight model *(later)* | `rigidbody.js` behind the same interface, `?flight=full`, assist on by default | ☐ |
-| P7 | Lighting and looks *(later)* | Baked lightmaps, HDRI window views, fading furniture, sound | ☐ |
+| P2 | Shoot mosquitoes | Gun (ray-tested bullets), rockets, mosquitoes that wander and flee, score, restart, high score | ☑ 2026-12-21. Dropped by decision: lives, game over, attacking mosquitoes |
+| P3 | Furnished room | Kenney furniture placed from a JSON layout; bumps; mosquitoes gather at lamps; detailed helicopter and mosquito models | ◐ code-built furniture, bumps and mosquitoes gathering at lamps done (2026-12-21). **Still to do: Kenney models and a JSON layout (needs the developer's OK to download)** |
+| P4 | The home | Blender-built 3-room `house.glb` (living room, hallway, kitchen) with `COL_`, `SPAWN_`, `LAMP_` nodes; loading screen; off-screen mosquito marker | ◐ the layout exists in code (2026-12-20): two floors, 7 rooms and spaces, stairs. Loading screen with progress bar done 2026-12-21; mosquito marker (ring and edge arrow) done. Still open: Blender version (only if the code-built look falls short) |
+| P5 | Rockets and polish | Rockets; touch and gamepad controls; adaptive quality (from phase 2 M12); hosted at `/3d/` | ☑ 2026-12-21 (rockets replaced streak missiles; adaptive quality in `src/quality.js`; hosted since 2026-12-20) |
+| P6 | Full helicopter model *(later)* | A rigid-body helicopter behind `HeliFlight`'s interface (rotor thrust, tilt, ground effect), `?flight=full`, assist on by default | ☐ |
+| P7 | Lighting and looks *(later)* | Baked lightmaps, HDRI window views, fading furniture, sound | ◐ sound done 2026-12-21 (synthesised, no files); the rest ☐ (HDRI and lightmaps need downloads or Blender) |
 
 P1 is the most important: **if flying around a room isn't fun, nothing else matters.** Spend time tuning it before adding mosquitoes.
 
@@ -309,6 +313,8 @@ P1 is the most important: **if flying around a room isn't fun, nothing else matt
 
 ### Open
 
+Still open: D-A1 (furniture and house models) and D-A2 (Blender). The rows below are the original recommendations; those already decided are listed under *Made*.
+
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
 | D-R1 | Separate repo? | Same repo `web3d/` · new repo | **Same repo** (section 9) |
@@ -325,6 +331,8 @@ P1 is the most important: **if flying around a room isn't fun, nothing else matt
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-20 | D-R1 = same repo, `web3d/` folder; D-R2 = own Three.js copy (0.187.0, same as `web/`); D-E1 = Three.js; D-F1 = mouse-aim default | Developer approved the proposal and asked to start P1 |
+| 2026-12-21 | **Mosquitoes do not attack.** The helicopter cannot be hurt by them (this also settles D-F2: there are no crashes and no lives) | Developer's decision when asked what to do next for P2 |
+| 2026-12-21 | Aircraft = helicopter gunship only; no future work on the airplane. Weapons are buttons: no auto-fire, rockets do not home | Developer's requests |
 | 2026-12-20 | Physics owns the orientation; the camera's smoothing is time-based (`1 - exp(-k dt)`), the physics is fixed-step | Same feel at any frame rate |
 | 2026-12-20 | The mouse-aim autopilot commands turns in **world** terms (heading and climb angle) and converts them into the plane's own pitch and yaw. It subtracts the turn the bank already gives, and scales pitch and yaw down together when either is past full stick | The first version (errors measured in the plane's own frame) climbed in every banked turn and orbited its targets |
 
@@ -362,6 +370,7 @@ P1 is the most important: **if flying around a room isn't fun, nothing else matt
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | **Proposal brought up to date; lamps, sound, loading screen, adaptive quality.** (1) *Lamps:* `house.lamps` lists the six glowing lamps; about 55 % of mosquitoes (`MOSQUITO.lampLovers`) fly to one of the three nearest lamps on their floor in hops of up to 2.4 m (wider jitter on each retry to get round walls), circle it at 0.35 to 0.9 m for 8 to 16 s, then pick another lamp or wander. Measured over 45 s with 14 mosquitoes: lamp lovers are within 1.3 m of a lamp 40 % of the time, the others 11 %. (2) *Sound* (`src/audio.js`, Web Audio, no files, starts on Play, setting `sound`): rotor beat with spool, mosquito buzz that grows with closeness, gun, rocket, explosion, kill pop, bump thud, quieter with distance. (3) *Loading screen*: title, progress bar and stage names while the engine, house, helicopter and mosquitoes are built (`await stage(...)` in `main.js`). (4) *Adaptive quality* (`src/quality.js`, setting `quality` Auto / High / Low): Auto steps down after two 2 s windows under 42 fps: render size 2 → 1.25 → 1 with shadows off → 0.75; never goes back up. (5) `tools/flight-check.js` has 17 scenarios (new: lamps; sound events and quality levels), all pass, no console errors. **Not done, needs the developer's OK:** Kenney CC0 furniture models and a JSON layout (download), a Blender house. **Not tried:** sound on a real device (the browser pane has no audio check), quality stepping on a slow machine |
 | 2026-12-21 | **Airplane replaced by a helicopter gunship** (developer's request: the plane was too fast to shoot mosquitoes; add rockets and a gun like a gunship; change the flight dynamics; remove the airplane entirely; no future changes to the airplane). **Removed:** `flight/arcade.js`, `render/plane.js`, take-off, landing, taxiing, stall, throttle, bank, the TAKE OFF button and the `FLIGHT` / `GROUND` / `BEGINNER` constants. **Added:** `flight/heli.js` (hover flight model: *beginner* = the sticks command a velocity, 1.5 m/s forward, 0.9 back and strafe, 0.8 climb, and the helicopter stops and hovers when released, turn 110 °/s; *advanced* = the cyclic tilts the body up to 17° and the tilt accelerates it, drag 1.2 /s so top speed is about 1.6 m/s and it drifts, separate collective for climb, yaw with inertia), `render/heli.js` (olive gunship with canopy, tail boom and spinning tail rotor, four-blade main rotor, skids, stub wings with two rocket pods, chin gun; collision sphere 7.5 cm), `HELI`, `ROCKET` and a new `AIM` config. **Weapons:** `gun.js` now holds the machine gun (fired along the gun's aim from a chin muzzle) and **rockets** (8 in the pods, one back every 3 s, 0.45 s between launches, accelerate from 1.5 to 7 m/s, explode on walls or near a mosquito, kill every mosquito within 0.55 m; beginner mode locks on to a mosquito within 16° of the aim and homes in); `render/shots.js` draws rockets. **Aiming:** the mouse turns the helicopter and raises or lowers the gun (-60° to +55°; right stick the same), the chase and first-person cameras look along the gun and a yellow cross marks where it points; the old aim circle is gone. **Controls:** W / S, A / D, Q / E, Space / C, left click or F = gun, right click or G = rocket; gamepad right stick, RT / LT lift, LB / RB strafe, B rocket; touch gets a spring-loaded lift lever, GUN and ROCKET buttons (and the rudder slider in advanced mode); pitch setting replaced by invert look. HUD shows speed, altitude and rockets left. Chase camera moved in (0.62 m behind, 0.2 m above). Checked in the browser pane with the new `tools/flight-check.js` (floor start, climb and hover, beginner stop, advanced drift and brake, turn rate, wall bump, camera, gun, aim assist, rocket blast, ammo limit, free spawn: all pass), no console errors, phone-size layout at 812×375. **Not tried:** a real phone, touch screen, physical gamepad, iOS |
 | 2026-12-20 | Beginner flying speed lowered from 3.1 to **2.0 m/s** (`BEGINNER.speed`; the old `cruise` throttle is derived from it). The take-off roll uses its own throttle (`BEGINNER.takeoffThrottle` 0.5, about 2.3 m/s) because 2 m/s of cruise throttle would be too slow on the ground to reach the 1.6 m/s lift-off speed once ground speed is throttle × 4.6. Checked: lift-off after 0.81 s, then 2.0 m/s steady |
 | 2026-12-20 | **Beginner mode: one-button take-off, constant speed, no stall; compact phone layout** (developer's request, with a phone screenshot of the hosted game showing the HUD and buttons covering a third of the screen). **Beginner:** `Controls.takeOff()` (TAKE OFF button, T, gamepad B) sets `taking`; on the ground the throttle is 0 until then, afterwards `BEGINNER.cruise` (0.55, 3.1 m/s) all the way; W/S and the throttle slider are gone, the flight model gets `assist` (no climb speed cost, `stalled` never set); take-off leaves the ground at 1.6 m/s after about 0.8 s and a climb-out boost (24°, fading over 2.2 s) holds the plane up so it does not fall straight back to the floor (autopilot and direct-key paths). After landing the throttle drops to 0 and the plane stops until the next take-off. Advanced mode is unchanged (manual throttle, stalls). `Controls.rawFlight` is a test hook that turns the assists off so the old flight checks stay meaningful. **Phone layout** (`@media (pointer: coarse), (max-height: 560px)`): HUD is one 15 px line (speed) plus score and best top right, the throttle bar only in Advanced, the status message a small pill under the button row, the button row slim, stick 112 px, FIRE 76 px, TAKE OFF 16 px in the bottom centre, fullscreen button moved under the score so it no longer covers FIRE, key-hint line hidden, menu pages compact and scrollable, safe-area insets respected, HUD and touch controls hidden while a menu is open, edge-arrow limit kept inside the screen. Checked in the browser pane at 812 × 375: take-off in 0.81 s, height 2 m, speed 2.0 to 3.1 m/s (eases to cruise), 0 stalled steps in a 4 s steep climb; screenshots of beginner and advanced layouts. **Not tried:** a real phone (the emulated size has no touch or safe areas) |

@@ -120,6 +120,8 @@ export class Menu {
       });
     };
     seg('set-view', 'view', [['chase', 'Behind the helicopter'], ['fpv', 'First person']]);
+    seg('set-quality', 'quality', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low (faster)']]);
+    $('set-sound').addEventListener('change', (e) => set('sound', e.target.checked));
     $('set-invert').addEventListener('change', (e) => set('invertLook', e.target.checked));
     $('set-help').addEventListener('change', (e) => set('showHelp', e.target.checked));
     $('set-mouse').addEventListener('input', (e) => set('mouseSens', +e.target.value));
@@ -157,6 +159,8 @@ export class Menu {
 
   sync() {
     for (const b of document.querySelectorAll('#set-view button')) b.classList.toggle('on', b.dataset.value === settings.view);
+    for (const b of document.querySelectorAll('#set-quality button')) b.classList.toggle('on', b.dataset.value === settings.quality);
+    $('set-sound').checked = settings.sound;
     $('set-invert').checked = settings.invertLook;
     $('set-help').checked = settings.showHelp;
     $('set-mouse').value = settings.mouseSens;

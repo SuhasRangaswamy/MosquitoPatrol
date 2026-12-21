@@ -15,8 +15,9 @@ const X = HOUSE.width / 2 - 0.5, Z = HOUSE.depth / 2 - 0.5;
 const Y0 = 0.25, Y1 = HOUSE.groundHeight + HOUSE.slab + HOUSE.upperHeight - 0.3;
 
 export class Swarm {
-  constructor(colliders) {
+  constructor(colliders, lamps = []) {
     this.colliders = colliders;
+    this.lamps = lamps;
     this.list = [];
     this.respawn = [];      // countdowns for replacements
     this.elapsed = 0;
@@ -48,13 +49,32 @@ export class Swarm {
     this.list.push({
       pos, vel: dir.clone().multiplyScalar(MOSQUITO.speed), dir, t: rand(0, 5), phase: rand(0, 6.28),
       wp: null, wpT: 0, timid: Math.random() < MOSQUITO.timid, startled: 0,
+      fond: this.lamps.length > 0 && Math.random() < MOSQUITO.lampLovers, lamp: null, lampT: 0,
     });
   }
 
   // Pick the next place to fly to: nearby, with a clear straight line.
   pickWaypoint(m) {
+    // Lamp lovers fly to a lamp, circle it for a while, then move on (sometimes to wander instead).
+    if (m.fond && m.lampT <= 0) {
+      // one of the three nearest lamps on this floor (the slab blocks the way to the other floor)
+      const here = this.lamps.filter((l) => Math.abs(l.y - m.pos.y) < 1.8).sort((a, b) => a.distanceToSquared(m.pos) - b.distanceToSquared(m.pos)).slice(0, 3);
+      m.lamp = here.length && Math.random() < 0.85 ? here[Math.floor(Math.random() * here.length)] : null;
+      m.lampT = rand(...MOSQUITO.lampStay);
+    }
     for (let i = 0; i < 10; i++) {
       const c = new THREE.Vector3(m.pos.x + rand(-2.4, 2.4), m.pos.y + rand(-0.7, 0.7), m.pos.z + rand(-2.4, 2.4));
+      if (m.lamp) {
+        const far = m.pos.distanceTo(m.lamp);
+        if (far > 1.6) {                 // head for the lamp in hops of up to 2.4 m
+          c.copy(m.pos).lerp(m.lamp, Math.min(1, 2.4 / far));
+          const j = 0.3 + i * 0.3;          // wider jitter each retry, to find a way round walls
+          c.x += rand(-j, j); c.y += rand(-j, j); c.z += rand(-j, j);
+        } else {                         // close: circle it
+          const a = rand(0, 6.283), r = rand(...MOSQUITO.lampRadius);
+          c.set(m.lamp.x + Math.cos(a) * r, m.lamp.y + rand(-0.3, 0.25), m.lamp.z + Math.sin(a) * r);
+        }
+      }
       c.x = Math.max(-X, Math.min(X, c.x)); c.z = Math.max(-Z, Math.min(Z, c.z)); c.y = Math.max(Y0, Math.min(Y1, c.y));
       const d = tmp.subVectors(c, m.pos), len = d.length();
       if (len < 0.5) continue;
@@ -65,6 +85,7 @@ export class Swarm {
       return;
     }
     m.wp = null; m.wpT = 0.3;      // boxed in: try again shortly
+    if (m.lamp) m.lampT = Math.min(m.lampT, 0.5);      // and consider another lamp
   }
 
   update(dt, planePos) {
@@ -80,6 +101,7 @@ export class Swarm {
     for (const m of list) {
       m.t += dt;
       m.wpT -= dt;
+      m.lampT -= dt;
       if (!m.wp || m.wpT <= 0 || m.pos.distanceTo(m.wp) < 0.15) this.pickWaypoint(m);
 
       let speed = MOSQUITO.speed;

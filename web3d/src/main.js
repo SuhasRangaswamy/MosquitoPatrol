@@ -23,12 +23,22 @@ import { Pad } from './gamepad.js';
 import { TouchUI } from './touch.js';
 import { createDebugView } from './debug.js';
 import { initFullscreen } from './fullscreen.js';
+import { Sound } from './audio.js';
+import { Quality } from './quality.js';
 
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 const STEP = 1 / PHYSICS.hz;
 
+// ---- loading screen: each stage is drawn before the next (blocking) one starts ----
+const loadBar = document.getElementById('loading-bar'), loadLabel = document.getElementById('loading-label');
+const stage = (label, pct) => {
+  loadLabel.textContent = label; loadBar.style.width = pct + '%';
+  return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+};
+
 // ---- renderer, scene, camera ----
+await stage('Starting the engine…', 8);
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -38,21 +48,34 @@ renderer.setClearColor(0x1a1a1a);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CAMERA.fov, 16 / 9, CAMERA.near, CAMERA.far);
 
+await stage('Building the house…', 25);
 const house = createHouse();
 scene.add(house.group);
+await stage('Assembling the helicopter…', 70);
 const heli = createHeli();
 scene.add(heli);
-const swarm = new Swarm(house.colliders);
+const swarm = new Swarm(house.colliders, house.lamps);
 const gun = new Gun(house.colliders, swarm);
 const mosquitoView = createMosquitoes(), bulletView = createBullets(), rocketView = createRockets(), particleView = createParticles();
 scene.add(mosquitoView, bulletView, rocketView, particleView);
 
+await stage('Releasing the mosquitoes…', 88);
 const flight = new HeliFlight();
 const controls = new Controls(window);
 const chase = new ChaseCamera(camera);
 const hud = new Hud();
 const motion = new Motion();
 const pad = new Pad();
+const sound = new Sound();
+const sun = house.group.children.find((c) => c.isDirectionalLight);
+let qualityReady = false;
+const quality = new Quality((lvl, n, ratio) => {
+  renderer.setPixelRatio(ratio);
+  renderer.shadowMap.enabled = lvl.shadows;
+  if (sun) sun.castShadow = lvl.shadows;
+  if (qualityReady) resize();
+});
+qualityReady = true;
 const debugView = debug ? createDebugView(scene, house.colliders) : null;
 initFullscreen(document.getElementById('fullscreen'));
 
@@ -94,6 +117,7 @@ function newGame() {
   S.score = 0; S.kills = 0;
   swarm.update(0, flight.position);
 }
+gun.onSound = (type, pos) => sound.play(type, pos);
 gun.onKill = () => {
   S.kills++;
   S.score += MOSQUITO.points;
@@ -117,7 +141,7 @@ function collide() {
     const into = -flight.velocity.dot(n);
     if (into > 0) {
       flight.velocity.addScaledVector(n, into * (1 + HELI.bounce));
-      if (into > HELI.bumpMin) S.bumps++;
+      if (into > HELI.bumpMin) { S.bumps++; sound.play('bump', null, into / 1.5); }
     }
   }
   const d = house.colliders.ray(flight.position, DOWN, HELI.radius + 0.02);
@@ -207,6 +231,7 @@ const HELP = {
 
 function setMode(mode) {
   S.mode = mode;
+  sound.active = mode === 'flying';
   controls.enabled = mode === 'flying';
   applyScheme();
 }
@@ -221,6 +246,7 @@ function applyScheme() {
 async function start() {
   if (settings.scheme === 'motion') await motion.enable();   // inside the click: iOS asks permission here
   motion.calibrate();
+  sound.unlock();
   menu.hide();
   setMode('flying');
   applyView();
@@ -239,6 +265,7 @@ function pause() {
 
 onSettingsChange((key) => {
   if (key === 'view') applyView();
+  if (key === 'quality') quality.sync();
   if (key === 'scheme') controls.mouseAimed = false;
   applyScheme();
 });
@@ -262,7 +289,7 @@ if (settings.scheme === 'motion') motion.enable();   // Android needs no permiss
 // ---- resize ----
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(quality.ratio);
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(h, 1);
   camera.updateProjectionMatrix();
@@ -308,8 +335,11 @@ function frame(now) {
   heli.quaternion.copy(renderQ);
   // Rotors idle on the floor and spin up as soon as the helicopter is told to lift off or move.
   const busy = !flight.onGround || controls.out.lift > 0 || controls.out.move !== 0;
+  sound.listener = renderPos;
+  if (S.mode === 'flying') quality.frame(dt);
   spool += ((S.mode === 'flying' && busy ? 1 : 0) - spool) * Math.min(1, 3 * dt);
   heli.userData.update(dt, spool);
+  sound.update(spool, S.mode === 'flying' ? (swarm.nearest(renderPos)?.pos.distanceTo(renderPos) ?? Infinity) : Infinity);
 
   if (S.mode === 'menu') orbit(now);
   else if (S.mode === 'flying') {
@@ -335,10 +365,11 @@ function frame(now) {
     const p = flight.position;
     hud.debug(`${flight.onGround ? 'ON GROUND' : 'flying'}  ${settings.flightMode}/${settings.scheme}/${settings.view}\n${fps.toFixed(0)} fps  ${info.calls} calls  ${info.triangles} tris\n` +
       `pos ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}  speed ${flight.speed.toFixed(2)}  aim ${(controls.aimYaw * 180 / Math.PI).toFixed(0)}° ${(controls.aimPitch * 180 / Math.PI).toFixed(0)}°\n` +
-      `bumps ${S.bumps}  mosquitoes ${swarm.list.length}  kills ${S.kills}  camera arm cut ${(chase.blocked * 100).toFixed(0)}%`);
+      `quality ${quality.level}  bumps ${S.bumps}  mosquitoes ${swarm.list.length}  kills ${S.kills}  camera arm cut ${(chase.blocked * 100).toFixed(0)}%`);
   }
 }
 
+await stage('Ready', 100);
 document.getElementById('loading').remove();
 renderer.render(scene, camera);
 requestAnimationFrame(frame);
@@ -346,5 +377,5 @@ requestAnimationFrame(frame);
 // Handles for DevTools and automated checks. spawn() parks the helicopter on the floor; spawnAir() hovers it.
 window.__sim = {
   THREE, flight, controls, chase, house, state: S, spawn, newGame, swarm, gun, spawnAir: () => spawn(true), physicsStep, setMode, camera, renderer,
-  settings, set, motion, pad, touch, menu, start, pause, applyView, toggleView,
+  settings, set, motion, pad, touch, menu, start, pause, applyView, toggleView, sound, quality,
 };

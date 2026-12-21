@@ -19,7 +19,7 @@ Then open http://localhost:8001/ (add `?debug` to see the collision boxes, the h
 The game opens on a title screen with the helicopter parked on the living-room floor:
 
 - **Play** starts (or Resume after Esc). Restart (in the pause menu) parks the helicopter on the floor again with a fresh score.
-- **Settings:** camera (behind the helicopter or first person), invert look, mouse and phone-tilt sensitivity, the help line. Saved in the browser (`localStorage`).
+- **Settings:** camera (behind the helicopter or first person), invert look, mouse and phone-tilt sensitivity, sound on/off, graphics (Auto, High, Low) and the help line. Saved in the browser (`localStorage`).
 - **Controls:** pick the **flight mode** (Beginner / Advanced) and the **control scheme** (keyboard + mouse / joystick / phone motion). The page lists the keys for the choice.
 
 The helicopter starts at rest on the floor. Climb (Space, the lift lever, or the right trigger) and it lifts off; let go and it hovers.
@@ -61,9 +61,13 @@ The keyboard works in every scheme.
 
 Hitting furniture or a wall just bumps the helicopter: it bounces off a little. Nothing ends the game, so you can always carry on. It can rest on any flat top (floor, dining table, sofa seat).
 
+## Sound and graphics
+
+Sound is made in the browser (Web Audio, no files) and starts when you press Play: rotor beat, a mosquito buzz that grows as one gets close, gun, rocket, explosion, kill pop and a thud on bumps. Turn it off in Settings. **Graphics: Auto** watches the frame rate while you fly; if it stays under 42 fps for 4 seconds it lowers the render size, then turns shadows off, then lowers the size again, and never goes back up during the session. High and Low pick a level and keep it. `?debug` shows the level.
+
 ## Mosquitoes and score
 
-Mosquitoes wander through both floors, up and down the stairwell; some dart away when the helicopter gets within a metre. Each one you kill is **+10**. Killed mosquitoes are replaced after a moment, and the number grows from 6 to 14 over the first three or four minutes. A red ring marks the nearest mosquito (with its distance); when it is off screen an arrow at the screen edge points toward it.
+Mosquitoes wander through both floors, up and down the stairwell; some dart away when the helicopter gets within a metre, and about half like to hang around the glowing lamps (they circle a lamp for 8 to 16 seconds, then move on), so check the lamps first. Each one you kill is **+10**. Killed mosquitoes are replaced after a moment, and the number grows from 6 to 14 over the first three or four minutes. A red ring marks the nearest mosquito (with its distance); when it is off screen an arrow at the screen edge points toward it.
 
 ## Code map
 
@@ -80,6 +84,7 @@ Mosquitoes wander through both floors, up and down the stairwell; some dart away
 | `src/house.js` | The code-built two-storey house: rooms, stairs, furniture, lights and their `COL_` boxes |
 | `src/render/merge.js` | Merges the house's static meshes per material (fewer draw calls) |
 | `src/render/heli.js` | The toy gunship model (spinning rotors, rocket pods, chin gun) |
+| `src/audio.js`, `src/quality.js` | Synthesised sound (rotor, buzz, gun, rocket, explosion; no sound files) and the Auto graphics level (lowers the render size, then turns shadows off, if the frame rate stays under 42 fps) |
 | `src/mosquitoes.js`, `src/gun.js` | Mosquito wandering / fleeing and the hit test; gun, rockets, explosions, particles |
 | `src/render/mosquito.js`, `src/render/shots.js` | Instanced mosquito model, bullets, rockets and particles |
 | `src/hud.js`, `src/debug.js` | HUD (speed, altitude, rockets, score, target marker) and the `?debug` view |
