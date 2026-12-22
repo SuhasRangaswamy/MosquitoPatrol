@@ -84,7 +84,7 @@ Mosquitoes wander through both floors, up and down the stairwell; some dart away
 | `src/house.js` | The code-built two-storey house: rooms, stairs, furniture, lights and their `COL_` boxes |
 | `src/render/merge.js` | Merges the house's static meshes per material (fewer draw calls) |
 | `src/render/heli.js` | The toy gunship model (spinning rotors, rocket pods, chin gun) |
-| `src/furniture.js`, `assets/` | Loads the Kenney furniture models and the Blender helicopter (`assets/models/*.glb`, sources in `assets/src/`, credits in `assets/CREDITS.md`) |
+| `src/furniture.js`, `assets/` | Loads the realistic Poly Haven furniture, the Kenney models (kitchen, TV, plants), the floor and wall photo textures and the Blender Huey (`assets/models/*.glb`, sources in `assets/src/`, credits in `assets/CREDITS.md`) |
 | `src/audio.js`, `src/quality.js` | Synthesised sound (rotor, buzz, gun, rocket, explosion; no sound files) and the Auto graphics level (lowers the render size, then turns shadows off, if the frame rate stays under 42 fps) |
 | `src/mosquitoes.js`, `src/gun.js` | Mosquito wandering / fleeing and the hit test; gun, rockets, explosions, particles |
 | `src/render/mosquito.js`, `src/render/shots.js` | Instanced mosquito model, bullets, rockets and particles |

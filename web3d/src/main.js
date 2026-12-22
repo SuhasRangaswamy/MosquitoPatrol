@@ -51,8 +51,8 @@ const camera = new THREE.PerspectiveCamera(CAMERA.fov, 16 / 9, CAMERA.near, CAME
 
 await stage('Loading furniture…', 15);
 const furniture = new Furniture();
-await furniture.load(FURNITURE, (done, total) => { loadBar.style.width = (15 + 10 * done / total) + '%'; });
-await stage('Building the house…', 30);
+await furniture.load(FURNITURE, (done, total) => { loadBar.style.width = (15 + 15 * done / total) + '%'; });
+await stage('Building the house…', 32);
 const house = createHouse(furniture);
 scene.add(house.group);
 await stage('Assembling the helicopter…', 70);

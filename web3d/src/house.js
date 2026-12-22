@@ -50,7 +50,15 @@ function put(ctx, g, name, fit, x = 0, y = 0, z = 0, extraTurn = 0) {
   const m = ctx.furn.make(name, fit, ((MODEL_TURN[name] ?? 0) + extraTurn + 4) % 4);
   m.position.set(x, y, z);
   g.add(m);
-  return true;
+  return m;       // userData.size = the size it ended up with
+}
+
+// Collision for a table of size s (centred, base on the floor): the top and four legs, so you can fly under it.
+function tableBoxes({ block }, g, s, name, topT = 0.05, legW = 0.06) {
+  block(g, s.x, topT, s.z, hidden, 0, s.y - topT / 2, 0, name, { cast: false });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    block(g, legW, s.y - topT, legW, hidden, sx * (s.x / 2 - legW / 2 - 0.04), (s.y - topT) / 2, sz * (s.z / 2 - legW / 2 - 0.04), `${name}_leg`, { cast: false });
+  }
 }
 
 // `furn`: a loaded Furniture (furniture.js) or null for the all-code house.
@@ -115,11 +123,11 @@ export function createHouse(furn = null) {
 // ---------------------------------------------------------------------------------------------
 // Shell: floors, ceilings, exterior walls, the slab between the floors (with the stair opening)
 
-function buildShell({ group, block, span }) {
+function buildShell({ group, block, span, furn }) {
   // ground floor and top ceiling as planes
   const floorTex = plankTexture();
   floorTex.repeat.set(W / 1.6, D / 1.6);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), std('#ffffff', { map: floorTex, roughness: 0.6 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), furn?.surface('floor', W, D, 1.2) ?? std('#ffffff', { map: floorTex, roughness: 0.6 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);
@@ -138,7 +146,7 @@ function buildShell({ group, block, span }) {
   for (const [x0, z0, x1, z1] of slabPieces) {
     const tex = plankTexture();
     tex.repeat.set((x1 - x0) / 1.6, (z1 - z0) / 1.6);
-    const top = std('#e6d2b0', { map: tex, roughness: 0.6 });
+    const top = furn?.surface('floor', x1 - x0, z1 - z0, 1.2) ?? std('#e6d2b0', { map: tex, roughness: 0.6 });
     const m = span(group, x0, H1, z0, x1, U, z1, [edge, edge, top, ceil, edge, edge], 'slab', { cast: false });
     m.receiveShadow = true;
   }
@@ -149,14 +157,15 @@ function buildShell({ group, block, span }) {
     { len: D, x: -W / 2, z: 0, ry: Math.PI / 2 }, { len: D, x: W / 2, z: 0, ry: -Math.PI / 2 },
   ];
   const floors = [
-    { y0: 0, y1: U, colors: ['#e8d9b5', '#dccda9'] },                // runs up into the slab: no gap in the stairwell
-    { y0: U, y1: H2, colors: ['#dde6cf', '#d2dcc3'] },
+    { y0: 0, y1: U, colors: ['#e8d9b5', '#dccda9'], tint: '#ffffff' },                // runs up into the slab: no gap in the stairwell
+    { y0: U, y1: H2, colors: ['#dde6cf', '#d2dcc3'], tint: '#dfe8d2' },
   ];
   for (const f of floors) {
     walls.forEach((w, i) => {
       const tex = wallpaperTexture(f.colors[i < 2 ? 0 : 1]);
       tex.repeat.set(w.len / 0.64, 1);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w.len, f.y1 - f.y0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+      const photo = furn?.surface('wall', w.len, f.y1 - f.y0, 1.0, { color: f.tint });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w.len, f.y1 - f.y0), photo ?? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
       m.position.set(w.x, (f.y0 + f.y1) / 2, w.z);
       m.rotation.y = w.ry;
       m.receiveShadow = true;
@@ -299,6 +308,8 @@ function windowOn(ctx, side, along, y, w = 1.6, h = 1.25, curtains = true) {
 // Sofa: back along -z, seat facing +z.
 function sofa(ctx, g, len = 2.3) {
   const { block } = ctx;
+  const rs = put(ctx, g, 'Sofa_01', { w: len });
+  if (rs) { const z = rs.userData.size; block(g, z.x, z.y, z.z, hidden, 0, z.y / 2, 0, 'sofa', { cast: false }); return; }
   if (put(ctx, g, 'loungeSofa', { w: len, h: 0.95, d: 0.95 })) { block(g, len, 0.95, 0.95, hidden, 0, 0.475, 0, 'sofa', { cast: false }); return; }
   const seat = std('#4a6fa5'), back = std('#3b5987'), light = std('#5a82bb');
   block(g, len, 0.42, 0.9, seat, 0, 0.21, 0, 'sofa');
@@ -315,6 +326,8 @@ function sofa(ctx, g, len = 2.3) {
 
 function coffeeTable(ctx, g) {
   const { block } = ctx;
+  const rc = put(ctx, g, 'CoffeeTable_01', { w: 1.2 });
+  if (rc) { tableBoxes(ctx, g, rc.userData.size, 'coffee_table', 0.04, 0.05); return; }
   if (put(ctx, g, 'tableCoffee', { w: 1.2, h: 0.45, d: 0.62 })) {
     block(g, 1.2, 0.05, 0.62, hidden, 0, 0.42, 0, 'coffee_table', { cast: false });
     for (const [dx, dz] of [[-0.55, -0.26], [0.55, -0.26], [-0.55, 0.26], [0.55, 0.26]]) block(g, 0.05, 0.4, 0.05, hidden, dx, 0.2, dz, 'coffee_table_leg', { cast: false });
@@ -363,6 +376,8 @@ function rug(g, rx, rz) {
 
 function chair(ctx, g, wood, dark) {
   const { block } = ctx;
+  const rch = put(ctx, g, 'dining_chair_02', { h: 0.95 });
+  if (rch) { const z = rch.userData.size; block(g, z.x, 0.5, z.z, hidden, 0, 0.25, 0, 'chair_legs', { cast: false }); block(g, z.x, z.y - 0.5, 0.08, hidden, 0, 0.5 + (z.y - 0.5) / 2, z.z / 2 - 0.04, 'chair_back', { cast: false }); return; }
   if (put(ctx, g, 'chair', { w: 0.44, h: 1.0, d: 0.44 }, 0, 0, 0, 2)) { block(g, 0.44, 0.44, 0.42, hidden, 0, 0.22, 0, 'chair_legs', { cast: false }); block(g, 0.44, 0.5, 0.05, hidden, 0, 0.73, 0.2, 'chair_back', { cast: false }); return; }
   // seat at origin, back along +z
   block(g, 0.44, 0.05, 0.42, wood, 0, 0.46, 0, 'chair_seat');
@@ -374,26 +389,30 @@ function chair(ctx, g, wood, dark) {
 function diningSet(ctx, g) {
   const { block } = ctx;
   const wood = std('#a0703f'), dark = std('#6b4a2b');
-  if (put(ctx, g, 'table', { w: 1.7, h: 0.8, d: 0.95 })) {
+  const rt = put(ctx, g, 'dining_table', { w: 1.9 });
+  const top = rt ? rt.userData.size.y : 0.75;
+  if (rt) tableBoxes(ctx, g, rt.userData.size, 'dining_table');
+  else if (put(ctx, g, 'table', { w: 1.7, h: 0.8, d: 0.95 })) {
     block(g, 1.7, 0.05, 0.95, hidden, 0, 0.75, 0, 'dining_table', { cast: false });
     for (const [dx, dz] of [[-0.78, -0.4], [0.78, -0.4], [-0.78, 0.4], [0.78, 0.4]]) block(g, 0.06, 0.73, 0.06, hidden, dx, 0.365, dz, 'dining_table_leg', { cast: false });
   } else {
     block(g, 1.7, 0.05, 0.95, wood, 0, 0.75, 0, 'dining_table');
     for (const [dx, dz] of [[-0.78, -0.4], [0.78, -0.4], [-0.78, 0.4], [0.78, 0.4]]) block(g, 0.06, 0.73, 0.06, dark, dx, 0.365, dz, 'dining_table_leg');
   }
+  const zc = rt ? rt.userData.size.z / 2 + 0.02 : 0.68;        // chairs: just outside the table edge
   for (const [dx, side] of [[-0.42, -1], [0.42, -1], [-0.42, 1], [0.42, 1]]) {
     const c = new THREE.Group();
-    c.position.set(dx, 0, side * 0.68);
+    c.position.set(dx, 0, side * zc);
     c.rotation.y = side < 0 ? Math.PI : 0;
     g.add(c);
     chair(ctx, c, wood, dark);
   }
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std('#e8e0cc', { side: THREE.DoubleSide }));
-  bowl.position.set(0, 0.94, 0); bowl.castShadow = true;
+  bowl.position.set(0, top + 0.19, 0); bowl.castShadow = true;
   g.add(bowl);
   for (const [dx, dz, col] of [[-0.05, 0, '#d94b4b'], [0.06, 0.04, '#f2c14e'], [0.01, -0.06, '#6aa05a']]) {
     const f = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), std(col, { roughness: 0.5 }));
-    f.position.set(dx, 0.86, dz); f.castShadow = true;
+    f.position.set(dx, top + 0.11, dz); f.castShadow = true;
     g.add(f);
   }
 }
@@ -401,6 +420,8 @@ function diningSet(ctx, g) {
 // Bookshelf: back against -z, books facing +z.
 function bookshelf(ctx, g, w = 1.0, h = 1.9) {
   const { block } = ctx;
+  const rb = put(ctx, g, 'wooden_bookshelf_worn', { h }, 0, 0, (0.58 * h / 2.06) / 2 - 0.18);    // back against the wall
+  if (rb) { const z = rb.userData.size; block(g, z.x, z.y, z.z, hidden, 0, z.y / 2, z.z / 2 - 0.18, 'bookshelf', { cast: false }); return; }
   if (put(ctx, g, 'bookcaseOpen', { w, h, d: 0.36 })) { block(g, w, h, 0.36, hidden, 0, h / 2, 0, 'bookshelf', { cast: false }); return; }
   block(g, w, h, 0.36, std('#6b4a2b'), 0, h / 2, 0, 'bookshelf');
   const colors = ['#3b6ea5', '#c0873f', '#6aa05a', '#a8423f', '#e0d8c0', '#7b4aa0'];
@@ -493,6 +514,15 @@ function island(ctx, g) {
 
 function bed(ctx, g) {
   const { block } = ctx;
+  const rbed = put(ctx, g, 'old_bed_frame', { d: 2.0 });
+  if (rbed) {
+    const z = rbed.userData.size;
+    // the frame has no bedding: add a mattress, a duvet and a pillow
+    block(g, z.x - 0.1, 0.2, z.z - 0.16, std('#f2efe6'), 0, 0.4, 0.04, null, { cast: true });
+    block(g, z.x - 0.06, 0.07, z.z * 0.6, std('#4f7fb3'), 0, 0.53, 0.3);
+    block(g, z.x - 0.3, 0.1, 0.36, std('#ffffff'), 0, 0.55, -z.z / 2 + 0.4);
+    block(g, z.x, 0.6, z.z, hidden, 0, 0.3, 0, 'bed', { cast: false }); block(g, z.x, z.y - 0.6, 0.1, hidden, 0, 0.6 + (z.y - 0.6) / 2, -z.z / 2 + 0.05, 'headboard', { cast: false }); return;
+  }
   if (put(ctx, g, 'bedDouble', { w: 1.7, h: 0.95, d: 2.0 })) { block(g, 1.7, 0.6, 2.0, hidden, 0, 0.3, 0, 'bed', { cast: false }); return; }
   // head along -z, foot toward +z; 1.6 wide, 2.0 long
   block(g, 1.6, 0.3, 2.0, std('#8a5a32'), 0, 0.15, 0, 'bed');
@@ -505,6 +535,14 @@ function bed(ctx, g) {
 
 function nightstand(ctx, g) {
   const { block } = ctx;
+  const rn = put(ctx, g, 'ClassicNightstand_01', { h: 0.55 });
+  if (rn) {
+    const z = rn.userData.size;
+    put(ctx, g, 'lampRoundTable', { h: 0.4 }, 0, z.y, 0);
+    block(g, z.x, z.y, z.z, hidden, 0, z.y / 2, 0, 'nightstand', { cast: false });
+    block(g, 0.26, 0.45, 0.26, hidden, 0, z.y + 0.225, 0, 'bedside_lamp', { cast: false });
+    return;
+  }
   if (put(ctx, g, 'cabinetBedDrawer', { w: 0.45, h: 0.5, d: 0.4 }) && put(ctx, g, 'lampRoundTable', { h: 0.4 }, 0, 0.5, 0)) {
     block(g, 0.45, 0.5, 0.4, hidden, 0, 0.25, 0, 'nightstand', { cast: false });
     block(g, 0.26, 0.45, 0.26, hidden, 0, 0.72, 0, 'bedside_lamp', { cast: false });
@@ -522,6 +560,8 @@ function nightstand(ctx, g) {
 
 function wardrobe(ctx, g) {
   const { block } = ctx;
+  const rw = put(ctx, g, 'vintage_cabinet_01', { h: 2.0 });
+  if (rw) { const z = rw.userData.size; block(g, z.x, z.y, z.z, hidden, 0, z.y / 2, 0, 'wardrobe', { cast: false }); return; }
   if (put(ctx, g, 'bookcaseClosedDoors', { w: 1.2, h: 2.0, d: 0.6 })) { block(g, 1.2, 2.0, 0.6, hidden, 0, 1.0, 0, 'wardrobe', { cast: false }); return; }
   block(g, 1.2, 2.0, 0.6, std('#c9b08a'), 0, 1.0, 0, 'wardrobe');
   block(g, 0.01, 1.9, 0.01, std('#8a6a48'), 0, 1.0, 0.305);
@@ -531,6 +571,18 @@ function wardrobe(ctx, g) {
 function desk(ctx, g) {
   const { block } = ctx;
   const wood = std('#d0b48a'), leg = std('#7a5a3a');
+  const rd = put(ctx, g, 'metal_office_desk', { h: 0.76 });
+  if (rd) {
+    const z = rd.userData.size;
+    tableBoxes(ctx, g, z, 'desk', 0.04, 0.05);
+    put(ctx, g, 'computerScreen', { w: 0.5 }, 0.1, z.y, -0.2);
+    put(ctx, g, 'computerKeyboard', { w: 0.4 }, 0.1, z.y, 0.08);
+    const c = new THREE.Group();
+    c.position.set(-0.1, 0, z.z / 2 + 0.2);
+    g.add(c);
+    chair(ctx, c, wood, leg);
+    return;
+  }
   if (put(ctx, g, 'desk', { w: 1.4, h: 0.78, d: 0.7 })) {
     block(g, 1.4, 0.04, 0.7, hidden, 0, 0.74, 0, 'desk', { cast: false });
     for (const [dx, dz] of [[-0.66, -0.31], [0.66, -0.31], [-0.66, 0.31], [0.66, 0.31]]) block(g, 0.05, 0.72, 0.05, hidden, dx, 0.36, dz, 'desk_leg', { cast: false });
@@ -578,6 +630,8 @@ function toyBlocks({ block }, g) {
 
 function armchair(ctx, g) {
   const { block } = ctx;
+  const ra = put(ctx, g, 'ArmChair_01', { w: 0.85 });
+  if (ra) { const z = ra.userData.size; block(g, z.x, z.y, z.z, hidden, 0, z.y / 2, 0, 'armchair', { cast: false }); return; }
   if (put(ctx, g, 'loungeChair', { w: 0.85, h: 0.85, d: 0.8 })) { block(g, 0.85, 0.85, 0.8, hidden, 0, 0.425, 0, 'armchair', { cast: false }); return; }
   const fab = std('#a8423f'), dark = std('#8a3432');
   block(g, 0.85, 0.42, 0.8, fab, 0, 0.21, 0, 'armchair');
@@ -588,13 +642,16 @@ function armchair(ctx, g) {
 
 function sideboard(ctx, g) {
   const { block } = ctx;
-  if (put(ctx, g, 'cabinetTelevisionDoors', { w: 1.6, h: 0.8, d: 0.45 })) block(g, 1.6, 0.8, 0.45, hidden, 0, 0.4, 0, 'sideboard', { cast: false });
+  let sbTop = 0.8;
+  const rsb = put(ctx, g, 'modern_wooden_cabinet', { w: 1.6 });
+  if (rsb) { const z = rsb.userData.size; block(g, z.x, z.y, z.z, hidden, 0, z.y / 2, 0, 'sideboard', { cast: false }); sbTop = z.y; }
+  else if (put(ctx, g, 'cabinetTelevisionDoors', { w: 1.6, h: 0.8, d: 0.45 })) block(g, 1.6, 0.8, 0.45, hidden, 0, 0.4, 0, 'sideboard', { cast: false });
   else {
     block(g, 1.6, 0.8, 0.45, std('#6b4a2b'), 0, 0.4, 0, 'sideboard');
     for (const x of [-0.4, 0.4]) block(g, 0.7, 0.6, 0.01, std('#7a5a3a'), x, 0.42, 0.226, null, { cast: false });
   }
   const vase = new THREE.Mesh(new THREE.LatheGeometry([[0.07, 0], [0.12, 0.08], [0.12, 0.16], [0.06, 0.28], [0.05, 0.34], [0.08, 0.38]].map(([r, y]) => new THREE.Vector2(r, y)), 18), std('#2f6f73', { roughness: 0.35 }));
-  vase.position.set(0.45, 0.8, 0); vase.castShadow = true;
+  vase.position.set(0.45, sbTop, 0); vase.castShadow = true;
   g.add(vase);
 }
 
@@ -647,7 +704,9 @@ function buildUpperFloor(ctx) {
   // Landing (north): armchair and side table, bookshelf, plant, windows.
   armchair(ctx, place(4.6, U, -3.9));
   const side = place(5.4, U, -3.9);
-  if (put(ctx, side, 'sideTable', { w: 0.45, h: 0.5, d: 0.4 })) ctx.block(side, 0.4, 0.5, 0.4, hidden, 0, 0.25, 0, 'side_table', { cast: false });
+  const rst = put(ctx, side, 'side_table_01', { h: 0.5 });
+  if (rst) ctx.block(side, rst.userData.size.x, 0.5, rst.userData.size.z, hidden, 0, 0.25, 0, 'side_table', { cast: false });
+  else if (put(ctx, side, 'sideTable', { w: 0.45, h: 0.5, d: 0.4 })) ctx.block(side, 0.4, 0.5, 0.4, hidden, 0, 0.25, 0, 'side_table', { cast: false });
   else ctx.block(side, 0.4, 0.5, 0.4, std('#8a5a32'), 0, 0.25, 0, 'side_table');
   bookshelf(ctx, place(0.2, U, -D / 2 + 0.18), 1.4, 1.9);
   plant(ctx, place(W / 2 - 0.45, U, -D / 2 + 0.45));
@@ -656,8 +715,9 @@ function buildUpperFloor(ctx) {
 
   // Bedroom (south-west): bed against the west wall, nightstands, wardrobe, rug, window.
   bed(ctx, place(-W / 2 + 1.08, U, 2.6, 1));       // headboard against the west wall
-  nightstand(ctx, place(-W / 2 + 0.3, U, 1.35, 3));
-  nightstand(ctx, place(-W / 2 + 0.3, U, 3.85, 3));
+  const gap = ctx.furn?.has('old_bed_frame') ? 0.85 : 1.25;     // bed centre to nightstand
+  nightstand(ctx, place(-W / 2 + 0.3, U, 2.6 - gap, 3));
+  nightstand(ctx, place(-W / 2 + 0.3, U, 2.6 + gap, 3));
   wardrobe(ctx, place(1.0 - T / 2 - 0.3, U, 4.1, 3)); // back against the bedroom | playroom wall
   rug(place(-3.6, U, 2.6), 1.2, 0.9);
   windowOn(ctx, 'south', -3.0, U + 1.5);

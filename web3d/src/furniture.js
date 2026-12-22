@@ -7,6 +7,15 @@ import { GLTFLoader } from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 const DIR = new URL('../assets/models/furniture/', import.meta.url).href;
 
 // Names of the models the house uses.
+// Realistic models (Poly Haven, CC0): real-scale with photo textures. Each lives in
+// assets/models/realistic/<id>.glb (decimated by assets/src/decimate_realistic.py) and keeps its own materials.
+export const REALISTIC = [
+  'Sofa_01', 'CoffeeTable_01', 'ArmChair_01', 'wooden_bookshelf_worn', 'dining_table', 'dining_chair_02',
+  'modern_wooden_cabinet', 'old_bed_frame', 'ClassicNightstand_01', 'vintage_cabinet_01', 'metal_office_desk', 'side_table_01',
+];
+const REAL_DIR = new URL('../assets/models/realistic/', import.meta.url).href;
+const TEX_DIR = new URL('../assets/textures/', import.meta.url).href;
+
 export const FURNITURE = [
   'loungeSofa', 'loungeChair', 'tableCoffee', 'cabinetTelevision', 'cabinetTelevisionDoors', 'televisionModern',
   'bookcaseOpen', 'bookcaseClosedDoors', 'pottedPlant', 'table', 'chair', 'sideTable',
@@ -26,6 +35,7 @@ export class Furniture {
   constructor() {
     this.models = new Map();      // name -> { object, size: Vector3 }
     this.materials = new Map();   // colour -> shared material
+    this.textures = null;         // { floor, wall }: { map, normalMap, roughnessMap } photo textures, or null
   }
 
   has(name) { return this.models.has(name); }
@@ -35,13 +45,58 @@ export class Furniture {
   async load(names = FURNITURE, onProgress = () => {}) {
     const loader = new GLTFLoader();
     let done = 0;
-    await Promise.all(names.map(async (name) => {
-      try {
-        const gltf = await loader.loadAsync(`${DIR}${name}.glb`);
-        this.add(name, gltf.scene);
-      } catch (e) { console.warn('furniture model missing:', name, e); }
-      onProgress(++done, names.length);
-    }));
+    const total = names.length + REALISTIC.length + 1;
+    const tick = () => onProgress(++done, total);
+    await Promise.all([
+      ...names.map(async (name) => {
+        try { this.add(name, (await loader.loadAsync(`${DIR}${name}.glb`)).scene); }
+        catch (e) { console.warn('furniture model missing:', name, e); }
+        tick();
+      }),
+      ...REALISTIC.map(async (name) => {
+        try { this.addReal(name, (await loader.loadAsync(`${REAL_DIR}${name}.glb`)).scene); }
+        catch (e) { console.warn('realistic model missing:', name, e); }
+        tick();
+      }),
+      this.loadSurfaces().then(tick),
+    ]);
+  }
+
+  // Photo textures for the floors and walls (Poly Haven laminate_floor and beige_wall_001).
+  async loadSurfaces() {
+    const loader = new THREE.TextureLoader();
+    const get = async (file, srgb) => {
+      const t = await loader.loadAsync(TEX_DIR + file);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    try {
+      const set = async (id) => ({
+        map: await get(`${id}_Diffuse.jpg`, true), normalMap: await get(`${id}_nor_gl.jpg`, false), roughnessMap: await get(`${id}_Rough.jpg`, false),
+      });
+      this.textures = { floor: await set('laminate_floor'), wall: await set('beige_wall_001') };
+    } catch (e) { console.warn('surface textures missing', e); this.textures = null; }
+  }
+
+  // A material for a surface of w x h metres, one texture tile every `tile` metres. null without textures.
+  surface(kind, w, h, tile = 1.2, extra = {}) {
+    if (!this.textures) return null;
+    const src = this.textures[kind];
+    const part = (t) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(w / tile, h / tile); return c; };
+    // a little self-light from the photo itself, so the rooms are not dull (the house has no bounced light)
+    const map = part(src.map);
+    return new THREE.MeshStandardMaterial({
+      map, normalMap: part(src.normalMap), roughnessMap: part(src.roughnessMap), roughness: 1,
+      emissive: '#ffffff', emissiveMap: map, emissiveIntensity: kind === 'wall' ? 0.45 : 0.15, ...extra,
+    });
+  }
+
+  // A realistic model: keeps its own materials (shared by all copies), re-centred like the others.
+  addReal(name, scene) {
+    scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 4; } });
+    this.finish(name, scene);
   }
 
   add(name, scene) {
@@ -61,6 +116,11 @@ export class Furniture {
       o.material = this.materials.get(key);
       o.castShadow = o.receiveShadow = true;
     });
+    this.finish(name, scene);
+  }
+
+  finish(name, scene) {
+    scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(scene);
     const size = box.getSize(new THREE.Vector3());
     const holder = new THREE.Group();
@@ -84,6 +144,10 @@ export class Furniture {
     g.rotation.y = (turn * Math.PI) / 2;
     const out = new THREE.Group();
     out.add(g);
+    // the size it ended up with, in the output frame (width along x, depth along z)
+    const size = new THREE.Vector3(m.size.x * (sx ?? avg), m.size.y * (sy ?? avg), m.size.z * (sz ?? avg));
+    if (turn % 2) [size.x, size.z] = [size.z, size.x];
+    out.userData.size = size;
     return out;
   }
 }
