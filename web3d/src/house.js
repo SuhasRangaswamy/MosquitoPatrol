@@ -40,7 +40,21 @@ const STAIRS = { x0: -6.3, steps: 15, tread: 0.28, z0: -D / 2, z1: -D / 2 + 1.1 
 STAIRS.x1 = STAIRS.x0 + STAIRS.steps * STAIRS.tread;            // -2.1: the top step meets the landing
 const OPENING = { x0: -6.5, x1: STAIRS.x1, z0: -D / 2, z1: -3.0 };
 
-export function createHouse() {
+// Quarter-turns to apply to a Kenney model so its front faces +z (see furniture.js).
+const MODEL_TURN = {};
+
+// Put a Kenney model into g (origin = middle of its base) scaled to fit {w, h, d}. Returns false if the
+// model is not loaded, so the caller can build its code-made piece instead.
+function put(ctx, g, name, fit, x = 0, y = 0, z = 0, extraTurn = 0) {
+  if (!ctx.furn || !ctx.furn.has(name)) return false;
+  const m = ctx.furn.make(name, fit, ((MODEL_TURN[name] ?? 0) + extraTurn + 4) % 4);
+  m.position.set(x, y, z);
+  g.add(m);
+  return true;
+}
+
+// `furn`: a loaded Furniture (furniture.js) or null for the all-code house.
+export function createHouse(furn = null) {
   const group = new THREE.Group();
   const colliders = new Colliders();
   const solids = [];                        // [mesh, name]: collision boxes come from world bounds
@@ -67,7 +81,7 @@ export function createHouse() {
     group.add(g);
     return g;
   }
-  const ctx = { group, block, span, place, lights, lamps, solids };
+  const ctx = { group, block, span, place, lights, lamps, solids, furn };
 
   buildShell(ctx);
   buildPartitions(ctx);
@@ -283,7 +297,9 @@ function windowOn(ctx, side, along, y, w = 1.6, h = 1.25, curtains = true) {
 }
 
 // Sofa: back along -z, seat facing +z.
-function sofa({ block }, g, len = 2.3) {
+function sofa(ctx, g, len = 2.3) {
+  const { block } = ctx;
+  if (put(ctx, g, 'loungeSofa', { w: len, h: 0.95, d: 0.95 })) { block(g, len, 0.95, 0.95, hidden, 0, 0.475, 0, 'sofa', { cast: false }); return; }
   const seat = std('#4a6fa5'), back = std('#3b5987'), light = std('#5a82bb');
   block(g, len, 0.42, 0.9, seat, 0, 0.21, 0, 'sofa');
   block(g, len, 0.88, 0.22, back, 0, 0.44, -0.34, 'sofa_back');
@@ -297,7 +313,13 @@ function sofa({ block }, g, len = 2.3) {
   c2.rotation.set(0.2, -0.1, -0.12);
 }
 
-function coffeeTable({ block }, g) {
+function coffeeTable(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'tableCoffee', { w: 1.2, h: 0.45, d: 0.62 })) {
+    block(g, 1.2, 0.05, 0.62, hidden, 0, 0.42, 0, 'coffee_table', { cast: false });
+    for (const [dx, dz] of [[-0.55, -0.26], [0.55, -0.26], [-0.55, 0.26], [0.55, 0.26]]) block(g, 0.05, 0.4, 0.05, hidden, dx, 0.2, dz, 'coffee_table_leg', { cast: false });
+    return;
+  }
   const wood = std('#8a5a32');
   block(g, 1.2, 0.05, 0.62, wood, 0, 0.42, 0, 'coffee_table');
   for (const [dx, dz] of [[-0.55, -0.26], [0.55, -0.26], [-0.55, 0.26], [0.55, 0.26]]) block(g, 0.05, 0.4, 0.05, wood, dx, 0.2, dz, 'coffee_table_leg');
@@ -308,7 +330,13 @@ function coffeeTable({ block }, g) {
 }
 
 // TV on a low cabinet; back against -z.
-function tvUnit({ block }, g) {
+function tvUnit(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'cabinetTelevision', { w: 1.8, h: 0.5, d: 0.45 }) && put(ctx, g, 'televisionModern', { w: 1.3 }, 0, 0.5, -0.06)) {
+    block(g, 1.8, 0.5, 0.45, hidden, 0, 0.25, 0, 'tv_cabinet', { cast: false });
+    block(g, 1.3, 0.85, 0.24, hidden, 0, 0.92, -0.06, 'tv', { cast: false });
+    return;
+  }
   block(g, 1.8, 0.5, 0.45, std('#6b4a2b'), 0, 0.25, 0, 'tv_cabinet');
   block(g, 1.76, 0.02, 0.4, std('#4a3220'), 0, 0.51, 0);
   block(g, 1.3, 0.76, 0.06, std('#1c1c1f', { roughness: 0.4 }), 0, 0.92, -0.08, 'tv');
@@ -333,7 +361,9 @@ function rug(g, rx, rz) {
   g.add(m);
 }
 
-function chair({ block }, g, wood, dark) {
+function chair(ctx, g, wood, dark) {
+  const { block } = ctx;
+  if (put(ctx, g, 'chair', { w: 0.44, h: 1.0, d: 0.44 }, 0, 0, 0, 2)) { block(g, 0.44, 0.44, 0.42, hidden, 0, 0.22, 0, 'chair_legs', { cast: false }); block(g, 0.44, 0.5, 0.05, hidden, 0, 0.73, 0.2, 'chair_back', { cast: false }); return; }
   // seat at origin, back along +z
   block(g, 0.44, 0.05, 0.42, wood, 0, 0.46, 0, 'chair_seat');
   block(g, 0.44, 0.5, 0.05, dark, 0, 0.73, 0.2, 'chair_back');
@@ -344,8 +374,13 @@ function chair({ block }, g, wood, dark) {
 function diningSet(ctx, g) {
   const { block } = ctx;
   const wood = std('#a0703f'), dark = std('#6b4a2b');
-  block(g, 1.7, 0.05, 0.95, wood, 0, 0.75, 0, 'dining_table');
-  for (const [dx, dz] of [[-0.78, -0.4], [0.78, -0.4], [-0.78, 0.4], [0.78, 0.4]]) block(g, 0.06, 0.73, 0.06, dark, dx, 0.365, dz, 'dining_table_leg');
+  if (put(ctx, g, 'table', { w: 1.7, h: 0.8, d: 0.95 })) {
+    block(g, 1.7, 0.05, 0.95, hidden, 0, 0.75, 0, 'dining_table', { cast: false });
+    for (const [dx, dz] of [[-0.78, -0.4], [0.78, -0.4], [-0.78, 0.4], [0.78, 0.4]]) block(g, 0.06, 0.73, 0.06, hidden, dx, 0.365, dz, 'dining_table_leg', { cast: false });
+  } else {
+    block(g, 1.7, 0.05, 0.95, wood, 0, 0.75, 0, 'dining_table');
+    for (const [dx, dz] of [[-0.78, -0.4], [0.78, -0.4], [-0.78, 0.4], [0.78, 0.4]]) block(g, 0.06, 0.73, 0.06, dark, dx, 0.365, dz, 'dining_table_leg');
+  }
   for (const [dx, side] of [[-0.42, -1], [0.42, -1], [-0.42, 1], [0.42, 1]]) {
     const c = new THREE.Group();
     c.position.set(dx, 0, side * 0.68);
@@ -364,7 +399,9 @@ function diningSet(ctx, g) {
 }
 
 // Bookshelf: back against -z, books facing +z.
-function bookshelf({ block }, g, w = 1.0, h = 1.9) {
+function bookshelf(ctx, g, w = 1.0, h = 1.9) {
+  const { block } = ctx;
+  if (put(ctx, g, 'bookcaseOpen', { w, h, d: 0.36 })) { block(g, w, h, 0.36, hidden, 0, h / 2, 0, 'bookshelf', { cast: false }); return; }
   block(g, w, h, 0.36, std('#6b4a2b'), 0, h / 2, 0, 'bookshelf');
   const colors = ['#3b6ea5', '#c0873f', '#6aa05a', '#a8423f', '#e0d8c0', '#7b4aa0'];
   const shelves = Math.floor(h / 0.46);
@@ -379,7 +416,9 @@ function bookshelf({ block }, g, w = 1.0, h = 1.9) {
   }
 }
 
-function plant({ block }, g, scale = 1) {
+function plant(ctx, g, scale = 1) {
+  const { block } = ctx;
+  if (put(ctx, g, 'pottedPlant', { h: 1.0 * scale })) { block(g, 0.8 * scale, 1.05 * scale, 0.8 * scale, hidden, 0, 0.525 * scale, 0, 'plant', { cast: false }); return; }
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.15 * scale, 0.36 * scale, 22), std('#b9623b'));
   pot.position.y = 0.18 * scale; pot.castShadow = pot.receiveShadow = true;
   g.add(pot);
@@ -400,7 +439,20 @@ function plant({ block }, g, scale = 1) {
 }
 
 // Kitchen counter run: back against -z.
-function counters({ block }, g, len) {
+function counters(ctx, g, len) {
+  const { block } = ctx;
+  if (ctx.furn?.has('kitchenCabinet')) {
+    const n = Math.round(len / 0.57), w = len / n;
+    for (let i = 0; i < n; i++) {
+      const x = -len / 2 + w * (i + 0.5);
+      const name = i === 1 ? 'kitchenSink' : i === n - 2 ? 'kitchenStove' : 'kitchenCabinet';
+      put(ctx, g, name, { w, h: 0.9, d: 0.6 }, x, 0, 0);
+      put(ctx, g, 'kitchenCabinetUpper', { w, h: 0.7, d: 0.36 }, x, 1.5, -0.12);
+    }
+    block(g, len, 0.9, 0.6, hidden, 0, 0.45, 0, 'counter', { cast: false });
+    block(g, len, 0.7, 0.36, hidden, 0, 1.85, -0.12, 'wall_cabinets', { cast: false });
+    return;
+  }
   const cab = std('#7fa7a0'), top = std('#e8e0cc', { roughness: 0.4 }), dark = std('#2b2b2b');
   block(g, len, 0.86, 0.6, cab, 0, 0.43, 0, 'counter');
   block(g, len + 0.04, 0.04, 0.64, top, 0, 0.88, 0.02, 'worktop');
@@ -410,12 +462,24 @@ function counters({ block }, g, len) {
   block(g, len, 0.7, 0.35, cab, 0, 1.85, -0.125, 'wall_cabinets');                                      // wall cabinets
 }
 
-function fridge({ block }, g) {
+function fridge(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'kitchenFridge', { w: 0.7, h: 1.9, d: 0.65 })) { block(g, 0.7, 1.9, 0.65, hidden, 0, 0.95, 0, 'fridge', { cast: false }); return; }
   block(g, 0.7, 1.9, 0.65, std('#e9edf0', { roughness: 0.35 }), 0, 0.95, 0, 'fridge');
   block(g, 0.03, 0.5, 0.03, std('#9aa0a8'), 0.28, 1.2, 0.34);
 }
 
-function island({ block }, g) {
+function island(ctx, g) {
+  const { block } = ctx;
+  if (ctx.furn?.has('kitchenCabinet') && ctx.furn.has('stoolBar')) {
+    for (let i = 0; i < 3; i++) put(ctx, g, 'kitchenCabinet', { w: 0.6, h: 0.9, d: 0.9 }, -0.6 + i * 0.6, 0, 0, 2);
+    block(g, 1.8, 0.9, 0.9, hidden, 0, 0.45, 0, 'island', { cast: false });
+    for (const x of [-0.5, 0.5]) {
+      put(ctx, g, 'stoolBar', { w: 0.34, h: 0.68, d: 0.34 }, x, 0, 0.75);
+      block(g, 0.34, 0.68, 0.34, hidden, x, 0.34, 0.75, 'stool', { cast: false });
+    }
+    return;
+  }
   block(g, 1.8, 0.88, 0.9, std('#7fa7a0'), 0, 0.44, 0, 'island');
   block(g, 1.9, 0.04, 1.0, std('#e8e0cc', { roughness: 0.4 }), 0, 0.9, 0, 'island_top');
   for (const x of [-0.5, 0.5]) {
@@ -427,7 +491,9 @@ function island({ block }, g) {
   }
 }
 
-function bed({ block }, g) {
+function bed(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'bedDouble', { w: 1.7, h: 0.95, d: 2.0 })) { block(g, 1.7, 0.6, 2.0, hidden, 0, 0.3, 0, 'bed', { cast: false }); return; }
   // head along -z, foot toward +z; 1.6 wide, 2.0 long
   block(g, 1.6, 0.3, 2.0, std('#8a5a32'), 0, 0.15, 0, 'bed');
   block(g, 1.54, 0.22, 1.94, std('#f2efe6'), 0, 0.41, 0, 'mattress');
@@ -437,7 +503,13 @@ function bed({ block }, g) {
   block(g, 1.7, 1.05, 0.08, std('#6b4a2b'), 0, 0.525, -1.04, 'headboard');
 }
 
-function nightstand({ block }, g) {
+function nightstand(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'cabinetBedDrawer', { w: 0.45, h: 0.5, d: 0.4 }) && put(ctx, g, 'lampRoundTable', { h: 0.4 }, 0, 0.5, 0)) {
+    block(g, 0.45, 0.5, 0.4, hidden, 0, 0.25, 0, 'nightstand', { cast: false });
+    block(g, 0.26, 0.45, 0.26, hidden, 0, 0.72, 0, 'bedside_lamp', { cast: false });
+    return;
+  }
   block(g, 0.45, 0.5, 0.4, std('#8a5a32'), 0, 0.25, 0, 'nightstand');
   block(g, 0.12, 0.03, 0.12, std('#2f2f35'), 0, 0.515, 0);
   block(g, 0.02, 0.3, 0.02, std('#2f2f35'), 0, 0.68, 0);
@@ -448,7 +520,9 @@ function nightstand({ block }, g) {
   block(g, 0.26, 0.45, 0.26, hidden, 0, 0.72, 0, 'bedside_lamp', { cast: false });
 }
 
-function wardrobe({ block }, g) {
+function wardrobe(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'bookcaseClosedDoors', { w: 1.2, h: 2.0, d: 0.6 })) { block(g, 1.2, 2.0, 0.6, hidden, 0, 1.0, 0, 'wardrobe', { cast: false }); return; }
   block(g, 1.2, 2.0, 0.6, std('#c9b08a'), 0, 1.0, 0, 'wardrobe');
   block(g, 0.01, 1.9, 0.01, std('#8a6a48'), 0, 1.0, 0.305);
   for (const x of [-0.06, 0.06]) block(g, 0.03, 0.2, 0.03, std('#4a3220'), x, 1.1, 0.32);
@@ -457,6 +531,17 @@ function wardrobe({ block }, g) {
 function desk(ctx, g) {
   const { block } = ctx;
   const wood = std('#d0b48a'), leg = std('#7a5a3a');
+  if (put(ctx, g, 'desk', { w: 1.4, h: 0.78, d: 0.7 })) {
+    block(g, 1.4, 0.04, 0.7, hidden, 0, 0.74, 0, 'desk', { cast: false });
+    for (const [dx, dz] of [[-0.66, -0.31], [0.66, -0.31], [-0.66, 0.31], [0.66, 0.31]]) block(g, 0.05, 0.72, 0.05, hidden, dx, 0.36, dz, 'desk_leg', { cast: false });
+    put(ctx, g, 'computerScreen', { w: 0.5 }, 0.1, 0.78, -0.2);
+    put(ctx, g, 'computerKeyboard', { w: 0.4 }, 0.1, 0.78, 0.08);
+    const c = new THREE.Group();
+    c.position.set(-0.1, 0, 0.6);
+    g.add(c);
+    chair(ctx, c, wood, leg);
+    return;
+  }
   block(g, 1.4, 0.04, 0.7, wood, 0, 0.74, 0, 'desk');
   for (const [dx, dz] of [[-0.66, -0.31], [0.66, -0.31], [-0.66, 0.31], [0.66, 0.31]]) block(g, 0.05, 0.72, 0.05, leg, dx, 0.36, dz, 'desk_leg');
   block(g, 0.5, 0.32, 0.03, std('#1c1c1f'), 0.1, 0.92, -0.22);                                   // monitor
@@ -491,7 +576,9 @@ function toyBlocks({ block }, g) {
   block(g, 0.3, 0.3, 0.3, hidden, -0.5, 0.15, -0.3, 'ball', { cast: false });
 }
 
-function armchair({ block }, g) {
+function armchair(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'loungeChair', { w: 0.85, h: 0.85, d: 0.8 })) { block(g, 0.85, 0.85, 0.8, hidden, 0, 0.425, 0, 'armchair', { cast: false }); return; }
   const fab = std('#a8423f'), dark = std('#8a3432');
   block(g, 0.85, 0.42, 0.8, fab, 0, 0.21, 0, 'armchair');
   block(g, 0.85, 0.85, 0.2, dark, 0, 0.42, -0.3, 'armchair_back');
@@ -499,9 +586,13 @@ function armchair({ block }, g) {
   block(g, 0.18, 0.6, 0.8, dark, 0.335, 0.3, 0, 'armchair_arm');
 }
 
-function sideboard({ block }, g) {
-  block(g, 1.6, 0.8, 0.45, std('#6b4a2b'), 0, 0.4, 0, 'sideboard');
-  for (const x of [-0.4, 0.4]) block(g, 0.7, 0.6, 0.01, std('#7a5a3a'), x, 0.42, 0.226, null, { cast: false });
+function sideboard(ctx, g) {
+  const { block } = ctx;
+  if (put(ctx, g, 'cabinetTelevisionDoors', { w: 1.6, h: 0.8, d: 0.45 })) block(g, 1.6, 0.8, 0.45, hidden, 0, 0.4, 0, 'sideboard', { cast: false });
+  else {
+    block(g, 1.6, 0.8, 0.45, std('#6b4a2b'), 0, 0.4, 0, 'sideboard');
+    for (const x of [-0.4, 0.4]) block(g, 0.7, 0.6, 0.01, std('#7a5a3a'), x, 0.42, 0.226, null, { cast: false });
+  }
   const vase = new THREE.Mesh(new THREE.LatheGeometry([[0.07, 0], [0.12, 0.08], [0.12, 0.16], [0.06, 0.28], [0.05, 0.34], [0.08, 0.38]].map(([r, y]) => new THREE.Vector2(r, y)), 18), std('#2f6f73', { roughness: 0.35 }));
   vase.position.set(0.45, 0.8, 0); vase.castShadow = true;
   g.add(vase);
@@ -555,7 +646,9 @@ function buildUpperFloor(ctx) {
   const { place } = ctx;
   // Landing (north): armchair and side table, bookshelf, plant, windows.
   armchair(ctx, place(4.6, U, -3.9));
-  ctx.block(place(5.4, U, -3.9), 0.4, 0.5, 0.4, std('#8a5a32'), 0, 0.25, 0, 'side_table');
+  const side = place(5.4, U, -3.9);
+  if (put(ctx, side, 'sideTable', { w: 0.45, h: 0.5, d: 0.4 })) ctx.block(side, 0.4, 0.5, 0.4, hidden, 0, 0.25, 0, 'side_table', { cast: false });
+  else ctx.block(side, 0.4, 0.5, 0.4, std('#8a5a32'), 0, 0.25, 0, 'side_table');
   bookshelf(ctx, place(0.2, U, -D / 2 + 0.18), 1.4, 1.9);
   plant(ctx, place(W / 2 - 0.45, U, -D / 2 + 0.45));
   windowOn(ctx, 'north', 3.0, U + 1.5, 1.4, 1.1);

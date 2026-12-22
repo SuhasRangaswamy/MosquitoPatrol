@@ -12,7 +12,7 @@
     var BUILD = '2026-12-20a';
     var v = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? String(Date.now()) : BUILD;
     var mods = ['main', 'config', 'controls', 'camera', 'collision', 'house', 'hud', 'debug', 'fullscreen',
-      'flight/heli', 'render/heli', 'render/style', 'render/textures', 'render/merge', 'render/mosquito', 'render/shots', 'mosquitoes', 'gun', 'settings', 'motion', 'gamepad', 'touch', 'menu', 'audio', 'quality'];
+      'flight/heli', 'render/heli', 'render/style', 'render/textures', 'render/merge', 'render/mosquito', 'render/shots', 'mosquitoes', 'gun', 'settings', 'motion', 'gamepad', 'touch', 'menu', 'audio', 'quality', 'furniture'];
     var imports = { three: new URL('vendor/three/three.module.js', location.href).href + '?v=' + v };
     mods.forEach(function (m) {
       var u = new URL('src/' + m + '.js', location.href).href;

@@ -30,7 +30,34 @@ function rod(parent, a, b, r, mat) {
   return m;
 }
 
-export function createHeli() {
+// The Blender-made model (assets/models/heli.glb, built by assets/src/build_heli.py): same frame and
+// size as the code-built one. Nodes "main_rotor" and "tail_rotor" are spun; everything else is the body.
+function fromModel(scene) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  body.add(scene);
+  scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+  const main = scene.getObjectByName('main_rotor'), tail = scene.getObjectByName('tail_rotor');
+  const discMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.082, 40), discMat);
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.0;
+  main.add(disc);
+  let angle = 0;
+  root.userData.update = (dt, spin = 1) => {
+    angle += (HELI.idleRotor + (HELI.rotorSpeed - HELI.idleRotor) * spin) * dt;
+    main.rotation.y = angle;
+    tail.rotation.z = angle * 1.6;
+    discMat.opacity = 0.05 + 0.1 * spin;
+  };
+  root.userData.body = body;
+  return root;
+}
+
+// model: the loaded glTF scene (or null for the all-code helicopter).
+export function createHeli(model = null) {
+  if (model && model.getObjectByName('main_rotor') && model.getObjectByName('tail_rotor')) return fromModel(model);
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);

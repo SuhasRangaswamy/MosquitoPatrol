@@ -24,6 +24,7 @@ import { TouchUI } from './touch.js';
 import { createDebugView } from './debug.js';
 import { initFullscreen } from './fullscreen.js';
 import { Sound } from './audio.js';
+import { Furniture, FURNITURE, loadHeliModel } from './furniture.js';
 import { Quality } from './quality.js';
 
 const params = new URLSearchParams(location.search);
@@ -42,17 +43,20 @@ await stage('Starting the engine…', 8);
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setClearColor(0x1a1a1a);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CAMERA.fov, 16 / 9, CAMERA.near, CAMERA.far);
 
-await stage('Building the house…', 25);
-const house = createHouse();
+await stage('Loading furniture…', 15);
+const furniture = new Furniture();
+await furniture.load(FURNITURE, (done, total) => { loadBar.style.width = (15 + 10 * done / total) + '%'; });
+await stage('Building the house…', 30);
+const house = createHouse(furniture);
 scene.add(house.group);
 await stage('Assembling the helicopter…', 70);
-const heli = createHeli();
+const heli = createHeli(await loadHeliModel());
 scene.add(heli);
 const swarm = new Swarm(house.colliders, house.lamps);
 const gun = new Gun(house.colliders, swarm);
@@ -377,5 +381,5 @@ requestAnimationFrame(frame);
 // Handles for DevTools and automated checks. spawn() parks the helicopter on the floor; spawnAir() hovers it.
 window.__sim = {
   THREE, flight, controls, chase, house, state: S, spawn, newGame, swarm, gun, spawnAir: () => spawn(true), physicsStep, setMode, camera, renderer,
-  settings, set, motion, pad, touch, menu, start, pause, applyView, toggleView, sound, quality,
+  settings, set, motion, pad, touch, menu, start, pause, applyView, toggleView, sound, quality, furniture,
 };
