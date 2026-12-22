@@ -30,7 +30,8 @@ function rod(parent, a, b, r, mat) {
   return m;
 }
 
-// The Blender-made model (assets/models/heli.glb, built by assets/src/build_heli.py): same frame and
+// The Blender-made model (assets/models/viper.glb from assets/src/viper/, huey.glb from
+// assets/src/build_huey.py): same frame and
 // size as the code-built one. Nodes "main_rotor" and "tail_rotor" are spun; everything else is the body.
 function fromModel(scene) {
   const root = new THREE.Group();

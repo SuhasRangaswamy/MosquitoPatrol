@@ -79,6 +79,7 @@ html, body {
 .check { display: flex; align-items: center; gap: 8px; flex: 1; }
 .check input { width: 20px; height: 20px; accent-color: #d94b4b; }
 .seg { display: flex; flex: 1; gap: 8px; }
+#set-heli { flex: none; width: 100%; }
 #menu .seg button { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; }
 #menu .seg button.on, #menu .card.on { background: #d94b4b; border-color: #d94b4b; }
 #scheme-cards, #mode-cards { display: flex; gap: 10px; width: 100%; }

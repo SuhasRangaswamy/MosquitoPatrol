@@ -5,7 +5,7 @@
 // Physics runs at a fixed PHYSICS.hz with an accumulator; rendering interpolates between the last two
 // physics states, so flight is the same on 60 Hz and 144 Hz screens.
 import * as THREE from 'three';
-import { PHYSICS, HELI, CAMERA, MOSQUITO, ROCKET } from './config.js';
+import { PHYSICS, HELI, HELIS, CAMERA, MOSQUITO, ROCKET } from './config.js';
 import { settings, set, onSettingsChange } from './settings.js';
 import { HeliFlight } from './flight/heli.js';
 import { Controls } from './controls.js';
@@ -56,8 +56,15 @@ await stage('Building the house…', 32);
 const house = createHouse(furniture);
 scene.add(house.group);
 await stage('Assembling the helicopter…', 70);
-const heli = createHeli(await loadHeliModel());
-scene.add(heli);
+// Every helicopter is built up front so the menu can switch at once; only the chosen one is shown.
+const helis = {};
+await Promise.all(Object.entries(HELIS).map(async ([key, h]) => {
+  helis[key] = createHeli(await loadHeliModel(h.file));
+  helis[key].visible = false;
+  scene.add(helis[key]);
+}));
+let heli = helis[settings.heli];
+heli.visible = true;
 const swarm = new Swarm(house.colliders, house.lamps);
 const gun = new Gun(house.colliders, swarm);
 const mosquitoView = createMosquitoes(), bulletView = createBullets(), rocketView = createRockets(), particleView = createParticles();
@@ -171,7 +178,7 @@ function physicsStep() {
 }
 
 // ---- cameras ----
-const fpvEye = new THREE.Vector3(...CAMERA.fpvEye);
+const fpvEye = new THREE.Vector3();
 const eyeTurn = new THREE.Quaternion();
 const lookAt = new THREE.Vector3();
 const renderFwd = new THREE.Vector3();
@@ -186,6 +193,18 @@ function applyView() {
   heli.visible = !fpv;
   if (!fpv) chase.snap(renderPos, flight.forward, house.colliders);
   else firstPerson();
+}
+// Put the chosen helicopter in the scene: model, weapon positions and cockpit eye. It takes over where the
+// last one was, so it can be changed in the pause menu too.
+function applyHeli() {
+  const next = helis[settings.heli];
+  next.position.copy(heli.position);
+  next.quaternion.copy(heli.quaternion);
+  heli.visible = false;
+  heli = next;
+  heli.visible = !(settings.view === 'fpv' && S.mode !== 'menu');
+  gun.mounts = HELIS[settings.heli];
+  fpvEye.fromArray(HELIS[settings.heli].fpvEye);
 }
 const toggleView = () => set('view', settings.view === 'chase' ? 'fpv' : 'chase');
 
@@ -268,6 +287,7 @@ function pause() {
 }
 
 onSettingsChange((key) => {
+  if (key === 'heli') applyHeli();
   if (key === 'view') applyView();
   if (key === 'quality') quality.sync();
   if (key === 'scheme') controls.mouseAimed = false;
@@ -286,6 +306,7 @@ window.addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
+applyHeli();
 menu.show(false);
 applyScheme();
 if (settings.scheme === 'motion') motion.enable();   // Android needs no permission; iOS asks again on Play

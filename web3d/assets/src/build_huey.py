@@ -1,6 +1,6 @@
-"""Builds a toy Bell UH-1H Iroquois ("Huey") in Blender and exports assets/models/heli.glb.
+"""Builds a toy Bell UH-1H Iroquois ("Huey") in Blender and exports assets/models/huey.glb.
 
-    blender --background --python web3d/assets/src/build_huey.py -- web3d/assets/models/heli.glb
+    blender --background --python web3d/assets/src/build_huey.py -- web3d/assets/models/huey.glb
 
 The model is laid out in REAL metres, from the published UH-1H dimensions and a reference photo
 (fuselage 12.8 m, main rotor 14.6 m across, tail rotor 2.6 m, height about 4.4 m, skid gauge about 2.9 m),
@@ -18,7 +18,7 @@ import sys
 import bpy
 from mathutils import Vector
 
-OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'heli.glb'
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'huey.glb'
 SC = 0.0165          # model metres per real metre
 OZ = 4.36            # real height that becomes model z = 0 (so the skids end at -0.072)
 

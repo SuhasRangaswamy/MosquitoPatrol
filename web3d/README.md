@@ -18,6 +18,7 @@ Then open http://localhost:8001/ (add `?debug` to see the collision boxes, the h
 
 The game opens on a title screen with the helicopter parked on the living-room floor:
 
+- **UH-1 Huey / AH-1Z Viper** picks the helicopter (also in the pause menu). Both fly the same; the choice is saved.
 - **Play** starts (or Resume after Esc). Restart (in the pause menu) parks the helicopter on the floor again with a fresh score.
 - **Settings:** camera (behind the helicopter or first person), invert look, mouse and phone-tilt sensitivity, sound on/off, graphics (Auto, High, Low) and the help line. Saved in the browser (`localStorage`).
 - **Controls:** pick the **flight mode** (Beginner / Advanced) and the **control scheme** (keyboard + mouse / joystick / phone motion). The page lists the keys for the choice.
@@ -84,7 +85,7 @@ Mosquitoes wander through both floors, up and down the stairwell; some dart away
 | `src/house.js` | The code-built two-storey house: rooms, stairs, furniture, lights and their `COL_` boxes |
 | `src/render/merge.js` | Merges the house's static meshes per material (fewer draw calls) |
 | `src/render/heli.js` | The toy gunship model (spinning rotors, rocket pods, chin gun) |
-| `src/furniture.js`, `assets/` | Loads the realistic Poly Haven furniture, the Kenney models (kitchen, TV, plants), the floor and wall photo textures and the Blender Huey (`assets/models/*.glb`, sources in `assets/src/`, credits in `assets/CREDITS.md`) |
+| `src/furniture.js`, `assets/` | Loads the realistic Poly Haven furniture, the Kenney models (kitchen, TV, plants), the floor and wall photo textures and the two Blender helicopters (`assets/models/*.glb`, sources in `assets/src/`, credits in `assets/CREDITS.md`) |
 | `src/audio.js`, `src/quality.js` | Synthesised sound (rotor, buzz, gun, rocket, explosion; no sound files) and the Auto graphics level (lowers the render size, then turns shadows off, if the frame rate stays under 42 fps) |
 | `src/mosquitoes.js`, `src/gun.js` | Mosquito wandering / fleeing and the hit test; gun, rockets, explosions, particles |
 | `src/render/mosquito.js`, `src/render/shots.js` | Instanced mosquito model, bullets, rockets and particles |

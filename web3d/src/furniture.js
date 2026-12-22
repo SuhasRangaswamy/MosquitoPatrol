@@ -23,10 +23,10 @@ export const FURNITURE = [
   'bedDouble', 'cabinetBedDrawer', 'lampRoundTable', 'desk', 'chairDesk', 'computerScreen', 'computerKeyboard',
 ];
 
-// The helicopter model, or null if the file is missing or broken (the code-built helicopter is used then).
-export async function loadHeliModel() {
+// A helicopter model, or null if the file is missing or broken (the code-built helicopter is used then).
+export async function loadHeliModel(file) {
   try {
-    const gltf = await new GLTFLoader().loadAsync(new URL('../assets/models/heli.glb', import.meta.url).href);
+    const gltf = await new GLTFLoader().loadAsync(new URL('../assets/models/' + file, import.meta.url).href);
     return gltf.scene;
   } catch { return null; }
 }

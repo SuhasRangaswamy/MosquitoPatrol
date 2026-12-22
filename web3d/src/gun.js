@@ -47,13 +47,13 @@ export class Gun {
   }
 
   fire(flight, aim, assist) {
-    const pos = flight.position.clone().addScaledVector(aim, BULLET.muzzle).addScaledVector(UP, -BULLET.muzzleDrop);
+    const pos = flight.position.clone().addScaledVector(aim, BULLET.muzzle).addScaledVector(UP, -this.mounts.muzzleDrop);
     const dir = aim.clone();
     if (assist) this.assistAim(pos, dir, BULLET.assistCone, BULLET.assistRange, BULLET.speed);
     this.bullets.push({ pos, dir, life: BULLET.life });
     this.shots++;
     this.onSound?.('shot', pos);
-    this.burst(pos, [1, 0.8, 0.3], 3, 0.25, 0.004, 0.08);                  // muzzle flash
+    this.burst(tmpA.copy(pos).addScaledVector(UP, -this.mounts.flashDrop), [1, 0.8, 0.3], 3, 0.25, 0.004, 0.08);   // muzzle flash
   }
 
   // Beginner mode: bend the shot toward a mosquito close to the aim line (with a little lead). Returns it.
@@ -82,7 +82,7 @@ export class Gun {
     this.ammo--;
     this.side = -this.side;
     const right = tmpA.crossVectors(aim, UP).normalize();      // the helicopter's right, level
-    const pos = flight.position.clone().addScaledVector(right, this.side * ROCKET.muzzleSide).addScaledVector(UP, -ROCKET.muzzleDrop).addScaledVector(aim, 0.03);
+    const pos = flight.position.clone().addScaledVector(right, this.side * this.mounts.rocketSide).addScaledVector(UP, -this.mounts.rocketDrop).addScaledVector(aim, 0.03);
     const dir = aim.clone();
     this.rockets.push({ pos, dir, speed: ROCKET.speed0, life: ROCKET.life, smoke: 0 });
     this.launched++;

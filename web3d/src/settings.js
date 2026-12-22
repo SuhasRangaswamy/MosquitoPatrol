@@ -10,8 +10,10 @@ export const SCHEMES = ['keyboard', 'joystick', 'motion'];
 export const VIEWS = ['chase', 'fpv'];
 export const MODES = ['beginner', 'advanced'];
 export const QUALITIES = ['auto', 'high', 'low'];
+export const HELI_TYPES = ['huey', 'viper'];
 
 const DEFAULTS = {
+  heli: 'viper',            // which helicopter (see HELIS in config.js)
   scheme: touchOnly ? 'joystick' : 'keyboard',
   flightMode: 'beginner',   // beginner (velocity sticks, hovers by itself, aim assist) | advanced (tilt and drift)
   view: 'chase',            // chase (behind the helicopter) | fpv (from the cockpit)
@@ -30,6 +32,7 @@ function load() {
     if (!VIEWS.includes(out.view)) delete out.view;
     if (!MODES.includes(out.flightMode)) delete out.flightMode;
     if (!QUALITIES.includes(out.quality)) delete out.quality;
+    if (!HELI_TYPES.includes(out.heli)) delete out.heli;
     return out;
   } catch { return {}; }   // storage blocked or corrupt: use the defaults
 }

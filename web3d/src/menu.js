@@ -1,6 +1,7 @@
 // Start / pause menu: Play (Resume), Settings, Controls. Built from the markup in index.html (#menu);
 // the Settings and Controls pages are filled in here so they stay in step with settings.js.
-import { settings, set, onSettingsChange } from './settings.js';
+import { settings, set, onSettingsChange, HELI_TYPES } from './settings.js';
+import { HELIS } from './config.js';
 
 const MODE_INFO = {
   beginner: {
@@ -119,6 +120,7 @@ export class Menu {
         box.appendChild(b);
       });
     };
+    seg('set-heli', 'heli', HELI_TYPES.map((k) => [k, HELIS[k].label]));
     seg('set-view', 'view', [['chase', 'Behind the helicopter'], ['fpv', 'First person']]);
     seg('set-quality', 'quality', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low (faster)']]);
     $('set-sound').addEventListener('change', (e) => set('sound', e.target.checked));
@@ -156,6 +158,10 @@ export class Menu {
   }
 
   sync() {
+    for (const b of document.querySelectorAll('#set-heli button')) {
+      b.classList.toggle('on', b.dataset.value === settings.heli);
+      b.setAttribute('aria-pressed', b.dataset.value === settings.heli);
+    }
     for (const b of document.querySelectorAll('#set-view button')) b.classList.toggle('on', b.dataset.value === settings.view);
     for (const b of document.querySelectorAll('#set-quality button')) b.classList.toggle('on', b.dataset.value === settings.quality);
     $('set-sound').checked = settings.sound;
