@@ -41,14 +41,8 @@ export const HELI = {
   floorTolerance: 0.006,    // resting on a surface when it is this close under the skids
 };
 
-// Where the guns point. The mouse (or the right stick) moves the aim inside a cone in front of the helicopter;
-// turning the helicopter is a separate control (Q / E, the left stick, the rudder).
-export const AIM = {
-  sensitivity: 0.0022,      // radians per pixel of mouse movement
-  cone: 80 * DEG,           // full opening angle of the aim cone, so the aim is at most 40 degrees off the nose
-  padRate: 1.6,             // rad/s at full right-stick deflection
-  levelRate: 2.5,           // touch and motion: the aim comes back to the nose line at this rate (1/s)
-};
+// The gun and rockets are fixed to the nose and fire straight ahead, like a real gunship: you aim by turning
+// the helicopter (Q / E, the left stick, the rudder) and by climbing or descending. Nothing else moves the aim.
 
 // The chin gun. Bullets are tested as short rays each physics step.
 export const BULLET = {

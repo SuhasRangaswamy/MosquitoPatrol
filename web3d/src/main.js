@@ -222,13 +222,13 @@ controls.inputs = { motion, pad, touch };
 
 const HELP = {
   beginner: {
-    keyboard: '<b>W/S</b> fly &nbsp; <b>A/D</b> strafe &nbsp; <b>Q/E</b> turn &nbsp; <b>Space</b> up <b>C</b> down &nbsp; <b>Mouse</b> aim (80° cone) &nbsp; <b>Click</b> gun &nbsp; <b>Right-click</b> rocket &nbsp; <b>V</b> view &nbsp; <b>Esc</b> pause',
-    joystick: '<b>Left stick</b> fly and turn &nbsp; <b>Right stick</b> aim &nbsp; <b>RT/LT</b> up/down &nbsp; <b>A</b> gun &nbsp; <b>B</b> rocket &nbsp; <b>Y</b> view &nbsp; <b>Start</b> pause',
+    keyboard: '<b>W/S</b> fly &nbsp; <b>A/D</b> strafe &nbsp; <b>Q/E</b> turn &nbsp; <b>Space</b> up <b>C</b> down &nbsp; <b>Click</b> gun &nbsp; <b>Right-click</b> rocket &nbsp; <b>V</b> view &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> fly and turn &nbsp; <b>Right stick</b> turn &nbsp; <b>RT/LT</b> up/down &nbsp; <b>A</b> gun &nbsp; <b>B</b> rocket &nbsp; <b>Y</b> view &nbsp; <b>Start</b> pause',
     motion: '<b>Tilt</b> to fly and turn &nbsp; <b>Lever</b> up/down &nbsp; <b>FIRE</b> gun &nbsp; <b>ROCKET</b> rockets &nbsp; <b>Calibrate</b> neutral pose',
   },
   advanced: {
-    keyboard: '<b>W/S</b> tilt fwd/back &nbsp; <b>A/D</b> tilt left/right &nbsp; <b>Q/E</b> yaw &nbsp; <b>Space</b> climb <b>C</b> descend &nbsp; <b>Mouse</b> aim (80° cone) &nbsp; <b>Click</b> gun &nbsp; <b>Right-click</b> rocket &nbsp; <b>Esc</b> pause',
-    joystick: '<b>Left stick</b> tilt &nbsp; <b>Right stick</b> yaw + aim &nbsp; <b>RT/LT</b> climb/descend &nbsp; <b>A</b> gun &nbsp; <b>B</b> rocket &nbsp; <b>Start</b> pause',
+    keyboard: '<b>W/S</b> tilt fwd/back &nbsp; <b>A/D</b> tilt left/right &nbsp; <b>Q/E</b> yaw &nbsp; <b>Space</b> climb <b>C</b> descend &nbsp; <b>Click</b> gun &nbsp; <b>Right-click</b> rocket &nbsp; <b>Esc</b> pause',
+    joystick: '<b>Left stick</b> tilt &nbsp; <b>Right stick</b> yaw &nbsp; <b>RT/LT</b> climb/descend &nbsp; <b>A</b> gun &nbsp; <b>B</b> rocket &nbsp; <b>Start</b> pause',
     motion: '<b>Tilt</b> to tilt the helicopter &nbsp; <b>Rudder</b> yaw &nbsp; <b>Lever</b> climb &nbsp; <b>FIRE</b> gun &nbsp; <b>ROCKET</b> rockets',
   },
 };

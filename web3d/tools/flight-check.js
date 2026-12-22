@@ -90,12 +90,14 @@
   run(3, () => { s.swarm.list.forEach((m, i) => m.pos.copy(target).add(new THREE.Vector3(0, 0.3 * i, 0))); });
   check('rocket blast', s.state.kills - k0 >= 2 && ammoAfter === 7, `kills ${s.state.kills - k0}, ammo after launch ${ammoAfter}`);
 
-  // 9b Aim cone: the mouse cannot aim more than 40 degrees off the nose, and rockets miss a mosquito off the aim line.
+  // 9b Fixed weapons: the mouse cannot move the aim, it always points along the nose, and rockets miss a mosquito off the aim line.
   reset('beginner', true);
   for (let i = 0; i < 400; i++) c.moveAim(-0.05, 0.03);
-  const off2 = Math.acos(Math.max(-1, Math.min(1, c.updateAimDir(f.heading).dot(f.forward)))) * 180 / Math.PI;
-  check('aim cone is 80 degrees', off2 > 39 && off2 < 40.5, `aim ${off2.toFixed(1)} deg off the nose`);
-  c.recenterAim(); c.updateAimDir(f.heading);
+  window.dispatchEvent(new MouseEvent('mousemove', { movementX: 300, movementY: -200 }));
+  f.heading = 0.7;
+  const off2 = Math.acos(Math.max(-1, Math.min(1, c.updateAimDir(f.heading).dot(new THREE.Vector3(Math.cos(0.7), 0, -Math.sin(0.7)))))) * 180 / Math.PI;
+  check('guns fixed straight ahead', off2 < 0.01 && Math.abs(c.aimDir.y) < 1e-9, `aim ${off2.toFixed(2)} deg off the nose`);
+  f.heading = 0; c.recenterAim(); c.updateAimDir(f.heading);
   one(mosq(f.position.clone().add(new THREE.Vector3(3, 0.5, 0)))); k0 = s.state.kills;
   keys(['KeyG']); run(0.05); keys([]); run(2, () => { s.swarm.list[0].pos.copy(f.position).add(new THREE.Vector3(3, 0.5, 0)); });
   check('rockets do not home', s.state.kills === k0, `kills ${s.state.kills - k0}`);

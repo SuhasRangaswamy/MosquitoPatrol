@@ -33,7 +33,7 @@ The helicopter starts at rest on the floor. Climb (Space, the lift lever, or the
 
 - **Machine gun** under the nose: about 9 rounds a second, bullets stop at walls and furniture. Hold the left mouse button, F, gamepad A / X or the on-screen GUN button. Nothing fires by itself: the gun shoots only while its button is held, and each rocket needs its own press (holding the button fires one).
 - **Rockets** from the two wing pods: 8 rockets, one comes back every 3 seconds, at most one launch every 0.45 s. Rockets fly straight along the aim with no help. A rocket explodes on a wall or near a mosquito and **kills every mosquito within 0.55 m**. Right mouse button, G, gamepad B / ○ or the on-screen ROCKET button. The HUD shows the rockets left.
-- **Aiming:** the mouse (or the right stick) moves the aim inside an **80° cone** in front of the helicopter, so at most 40° off the nose in any direction. It does not turn the helicopter: turn with Q / E, the left stick or the rudder. Bullets and rockets fly exactly along the aim; the yellow cross shows it, and the camera looks along the nose. On touch and tilt controls the aim stays on the nose line.
+- **Aiming:** the gun and rockets are **fixed to the nose and fire straight ahead**, like a real gunship. Aim by turning the helicopter (Q / E, the left stick or the rudder) and by climbing or descending. The mouse does not aim. Bullets and rockets fly along the nose; the yellow cross shows where, and the camera looks along it.
 
 ## Control schemes
 
@@ -45,7 +45,7 @@ The keyboard works in every scheme.
 | A / D | Strafe left / right (advanced: tilt sideways) |
 | Q / E (or ← / →) | Turn left / right (yaw) |
 | Space / C | Climb / descend |
-| Mouse | Aim the guns inside an 80° cone in front of the helicopter (it does not turn the helicopter) |
+| Mouse | Left button = gun, right button = rocket (the mouse does not aim) |
 | Left click / F | Machine gun |
 | Right click / G | Rocket |
 | V | Change view (behind / first person) |

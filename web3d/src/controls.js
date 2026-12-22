@@ -10,11 +10,11 @@
 //
 // Three control schemes (settings.scheme); the keyboard works in all of them:
 //   keyboard   W / S forward and back, A / D strafe, Q / E (or ← / →) turn, Space climb, C / Shift descend,
-//              mouse aims inside an 80 degree cone in front of the helicopter, left button = gun, right = rocket
-//   joystick   gamepad or the on-screen stick + lift lever; right stick turns and aims
+//              the guns and rockets are fixed to the nose and fire straight ahead (aim by turning / climbing),
+//              left mouse button or F = gun, right button or G = rocket
+//   joystick   gamepad or the on-screen stick + lift lever; right stick turns
 //   motion     phone tilt replaces the stick (forward / back and left / right)
 import * as THREE from 'three';
-import { AIM } from './config.js';
 import { settings } from './settings.js';
 
 const KEYS = {
@@ -31,13 +31,13 @@ export class Controls {
   constructor(target) {
     this.down = new Set();
     this.enabled = false;
-    this.aimPitch = 0;                  // aim up / down from the nose line, radians (+ up)
-    this.aimYaw = 0;                    // aim left / right from the nose line, radians (+ left)
+    this.aimPitch = 0;                  // always 0: the weapons are fixed to the nose and fire straight ahead
+    this.aimYaw = 0;
     this.aimDir = new THREE.Vector3(1, 0, 0);
     this.inputs = { motion: null, pad: null, touch: null };   // set by main.js
     this.mouseButtons = { left: false, right: false };
-    this.yawDelta = 0;                  // unused: the mouse aims, it does not turn the helicopter
-    this.mouseAimed = false;            // the mouse has moved the gun: stop levelling it
+    this.yawDelta = 0;                  // unused: the mouse does not steer
+    this.mouseAimed = false;            // kept for the check script; the aim never moves
     this.out = { move: 0, strafe: 0, lift: 0, yaw: 0, yawDelta: 0, assist: true };
 
     window.addEventListener('keydown', (e) => {
@@ -57,20 +57,10 @@ export class Controls {
       if (e.button === 2) this.mouseButtons.right = false;
     });
     target.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });
-    target.addEventListener('mousemove', (e) => {
-      if (!this.enabled || settings.scheme !== 'keyboard') return;
-      const k = AIM.sensitivity * settings.mouseSens;
-      this.moveAim(-e.movementX * k, -e.movementY * k * (settings.invertLook ? -1 : 1));
-      this.mouseAimed = true;
-    });
   }
 
-  // Move the aim, keeping it inside the cone in front of the helicopter.
-  moveAim(dyaw, dpitch) {
-    this.aimYaw += dyaw; this.aimPitch += dpitch;
-    const max = AIM.cone / 2, len = Math.hypot(this.aimYaw, this.aimPitch);
-    if (len > max) { this.aimYaw *= max / len; this.aimPitch *= max / len; }
-  }
+  // The weapons are fixed to the nose, like a real gunship: nothing moves the aim off the nose line.
+  moveAim() {}
 
   recenterAim() { this.aimYaw = this.aimPitch = 0; this.mouseAimed = false; }
 
@@ -101,7 +91,7 @@ export class Controls {
     const { motion, pad, touch } = this.inputs;
     if (touch) { a.yaw = touch.yaw; a.lift = touch.lift; }
     if (pad && pad.connected) {
-      a.aimX = pad.rx; a.aim = pad.ry; a.lift += pad.lift;
+      a.yaw += pad.rx; a.lift += pad.lift;     // right stick turns the helicopter, which is how you aim
       if (settings.flightMode === 'advanced') a.yaw += pad.bumpers; else a.strafe = pad.bumpers;
     }
     const pick = (u, v) => (Math.abs(u) >= Math.abs(v) ? u : v);
@@ -141,9 +131,6 @@ export class Controls {
     o.yawDelta = this.yawDelta;
     this.yawDelta = 0;
 
-    // Aim: mouse (kept), right stick (rate); on touch and tilt it comes back to the nose line.
-    if (a && (a.aim || a.aimX)) this.moveAim(-a.aimX * AIM.padRate * dt, -a.aim * AIM.padRate * dt * (settings.invertLook ? -1 : 1));
-    else if (a && !this.mouseAimed) { const k = 1 - Math.min(1, AIM.levelRate * dt); this.aimYaw *= k; this.aimPitch *= k; }
     this.updateAimDir(flight.heading);
     return o;
   }

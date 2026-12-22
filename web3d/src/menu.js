@@ -19,15 +19,15 @@ const SCHEME_INFO = {
   keyboard: {
     title: 'Keyboard & mouse',
     blurb: {
-      beginner: 'W / S fly, A / D strafe, Q / E turn. The mouse aims the guns inside an 80° cone in front. Click to shoot, right-click for a rocket.',
-      advanced: 'W / S and A / D tilt the helicopter, so it drifts. Q / E yaw, Space and C climb and descend. The mouse aims inside the 80° cone.',
+      beginner: 'W / S fly, A / D strafe, Q / E turn. The guns and rockets fire straight ahead, so turn and climb to line up a mosquito. Click to shoot, right-click for a rocket.',
+      advanced: 'W / S and A / D tilt the helicopter, so it drifts. Q / E yaw, Space and C climb and descend. The guns fire straight ahead.',
     },
     keys: {
       beginner: [['W / S or ↑ / ↓', 'forward / back'], ['A / D', 'strafe left / right'], ['Q / E or ← / →', 'turn left / right'],
-        ['Space / C', 'climb / descend (the helicopter starts on the floor: climb to take off)'], ['Mouse', 'aim the guns anywhere inside an 80° cone in front of the helicopter'],
+        ['Space / C', 'climb / descend (the helicopter starts on the floor: climb to take off)'], ['Mouse', 'not used for aiming: the guns are fixed to the nose, so turn and climb to aim'],
         ['Left click or F', 'machine gun (hold for rapid fire)'], ['Right click or G', 'rocket'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
       advanced: [['W / S or ↑ / ↓', 'tilt forward / back (accelerate / brake)'], ['A / D', 'tilt left / right (drift sideways)'], ['Q / E or ← / →', 'yaw left / right'],
-        ['Space / C', 'climb / descend'], ['Mouse', 'aim the guns inside the 80° cone'],
+        ['Space / C', 'climb / descend'], ['Mouse', 'not used for aiming: the guns fire straight ahead'],
         ['Left click or F', 'machine gun'], ['Right click or G', 'rocket'], ['V', 'change view'], ['R', 'back to the floor'], ['Esc', 'pause']],
     },
   },
@@ -38,10 +38,10 @@ const SCHEME_INFO = {
       advanced: 'A gamepad, or the on-screen stick, lift lever and rudder slider. The stick tilts the helicopter, so it drifts.',
     },
     keys: {
-      beginner: [['Left stick', 'forward / back, and turn left / right'], ['Right stick', 'aim the guns inside the 80° cone'], ['RT / LT or D-pad ↑ / ↓', 'climb / descend'],
+      beginner: [['Left stick', 'forward / back, and turn left / right'], ['Right stick', 'turn left / right (the guns fire straight ahead)'], ['RT / LT or D-pad ↑ / ↓', 'climb / descend'],
         ['LB / RB', 'strafe'], ['A / X', 'machine gun'], ['B / ○', 'rocket'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
         ['On screen', 'stick on the left, lift lever, GUN and ROCKET on the right']],
-      advanced: [['Left stick', 'tilt: forward / back, sideways'], ['Right stick', 'aim the guns inside the 80° cone'], ['RT / LT or D-pad ↑ / ↓', 'climb / descend'],
+      advanced: [['Left stick', 'tilt: forward / back, sideways'], ['Right stick', 'turn left / right (the guns fire straight ahead)'], ['RT / LT or D-pad ↑ / ↓', 'climb / descend'],
         ['LB / RB', 'yaw'], ['A / X', 'machine gun'], ['B / ○', 'rocket'], ['Y / △', 'change view'], ['Back / Select', 'back to the floor'], ['Start', 'pause'],
         ['On screen', 'stick on the left, lift lever, GUN and ROCKET on the right, rudder slider at the bottom']],
     },
@@ -122,9 +122,7 @@ export class Menu {
     seg('set-view', 'view', [['chase', 'Behind the helicopter'], ['fpv', 'First person']]);
     seg('set-quality', 'quality', [['auto', 'Auto'], ['high', 'High'], ['low', 'Low (faster)']]);
     $('set-sound').addEventListener('change', (e) => set('sound', e.target.checked));
-    $('set-invert').addEventListener('change', (e) => set('invertLook', e.target.checked));
     $('set-help').addEventListener('change', (e) => set('showHelp', e.target.checked));
-    $('set-mouse').addEventListener('input', (e) => set('mouseSens', +e.target.value));
     $('set-tilt').addEventListener('input', (e) => set('tiltSens', +e.target.value));
   }
 
@@ -161,9 +159,7 @@ export class Menu {
     for (const b of document.querySelectorAll('#set-view button')) b.classList.toggle('on', b.dataset.value === settings.view);
     for (const b of document.querySelectorAll('#set-quality button')) b.classList.toggle('on', b.dataset.value === settings.quality);
     $('set-sound').checked = settings.sound;
-    $('set-invert').checked = settings.invertLook;
     $('set-help').checked = settings.showHelp;
-    $('set-mouse').value = settings.mouseSens;
     $('set-tilt').value = settings.tiltSens;
     for (const c of document.querySelectorAll('#scheme-cards .card')) c.classList.toggle('on', c.dataset.scheme === settings.scheme);
     for (const c of document.querySelectorAll('#mode-cards .card')) c.classList.toggle('on', c.dataset.mode === settings.flightMode);

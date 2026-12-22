@@ -15,8 +15,6 @@ const DEFAULTS = {
   scheme: touchOnly ? 'joystick' : 'keyboard',
   flightMode: 'beginner',   // beginner (velocity sticks, hovers by itself, aim assist) | advanced (tilt and drift)
   view: 'chase',            // chase (behind the helicopter) | fpv (from the cockpit)
-  invertLook: false,        // mouse / right stick up aims the gun down
-  mouseSens: 1,             // multiplier for mouse-aim
   tiltSens: 1,              // multiplier for phone motion (higher = less tilt needed)
   sound: true,              // effects and rotor noise
   quality: 'auto',          // auto | high | low (see quality.js)
