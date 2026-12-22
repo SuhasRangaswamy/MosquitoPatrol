@@ -1,22 +1,32 @@
-"""Builds a toy UH-1 "Huey" gunship in Blender and exports assets/models/heli.glb.
+"""Builds a toy Bell UH-1H Iroquois ("Huey") in Blender and exports assets/models/heli.glb.
 
     blender --background --python web3d/assets/src/build_huey.py -- web3d/assets/models/heli.glb
 
-Axes in Blender: +X forward, +Z up, +Y left. The glTF exporter turns that into the game's frame
-(+x forward, +y up, +z right). Units are metres: the fuselage is about 0.14 m long, the rotor 0.17 m
-across (the game's HELI constants). The origin is the middle of the helicopter (centre of the
-collision sphere). Two nodes are named so the game can spin them: "main_rotor" (origin on the rotor
-hub, spins about up) and "tail_rotor" (origin on the tail hub, spins about the sideways axis).
-Everything else is the "body" mesh group. All colours are plain Principled materials (no textures).
+The model is laid out in REAL metres, from the published UH-1H dimensions and a reference photo
+(fuselage 12.8 m, main rotor 14.6 m across, tail rotor 2.6 m, height about 4.4 m, skid gauge about 2.9 m),
+then every coordinate is multiplied by SC to toy size. Real frame: +x forward from the rotor mast,
++y left, +z up from the bottom of the skids. In the model the origin is the game's collision-sphere
+centre: the skid bottoms sit at z = -0.072 and the rotor disc at about z = 0.
+Blender (+X forward, +Z up, +Y left) becomes the game's frame (+x forward, +y up, +z right) on export.
+
+Nodes the game spins: "main_rotor" (origin on the hub, spins about up) and "tail_rotor" (origin on its hub,
+spins about the sideways axis). Everything else is the mesh "body". Plain Principled materials only.
 """
 import math
 import sys
 
 import bpy
-import bmesh
 from mathutils import Vector
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'heli.glb'
+SC = 0.0165          # model metres per real metre
+OZ = 4.36            # real height that becomes model z = 0 (so the skids end at -0.072)
+
+
+def P(x, y, z):
+    """Real-world point to model coordinates."""
+    return (x * SC, y * SC, (z - OZ) * SC)
+
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mats = {}
@@ -28,8 +38,8 @@ def mat(name, color, rough=0.5, metal=0.0, alpha=1.0, emit=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']
-    c = tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    c = tuple((v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in c) + (1,)
+    lin = lambda v: v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    c = tuple(lin(int(color[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1,)
     b.inputs['Base Color'].default_value = c
     b.inputs['Roughness'].default_value = rough
     b.inputs['Metallic'].default_value = metal
@@ -38,184 +48,219 @@ def mat(name, color, rough=0.5, metal=0.0, alpha=1.0, emit=None):
         if hasattr(m, 'blend_method'):
             m.blend_method = 'BLEND'
     if emit:
-        b.inputs['Emission Color'].default_value = tuple(int(emit[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1,)
+        b.inputs['Emission Color'].default_value = tuple(lin(int(emit[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1,)
         b.inputs['Emission Strength'].default_value = 1.5
     mats[name] = m
     return m
 
 
-OLIVE = mat('olive', '#5f7040', 0.6)
-DARK = mat('dark_olive', '#3a4527', 0.65)
-METAL = mat('metal', '#44484c', 0.35, 0.6)
+OLIVE = mat('olive', '#4f5d3b', 0.65)
+DARK = mat('dark_olive', '#2e3724', 0.7)
+PANEL = mat('door_panel', '#566542', 0.6)
+METAL = mat('metal', '#3c4044', 0.35, 0.6)
+BLACK = mat('rotor_black', '#222222', 0.5)
 YELLOW = mat('yellow', '#e0b84a', 0.5)
-BLACK = mat('rotor_black', '#2b2b2b', 0.5)
-CREAM = mat('cream', '#ece4cc', 0.6)
-RED = mat('red', '#d94b4b', 0.5)
-GLASS = mat('glass', '#9fd8ff', 0.08, 0.0, 0.7)
+WHITE = mat('white', '#e9e6dc', 0.6)
+RED = mat('red', '#c93a3a', 0.5)
+GLASS = mat('glass', '#7fa6b8', 0.05, 0.0, 0.62)
 GREEN_L = mat('green_light', '#35c46a', 0.4, 0, 1, '#35c46a')
 RED_L = mat('red_light', '#e04040', 0.4, 0, 1, '#e04040')
 
-parts = []   # objects that make the body
+parts = []
 
 
-def finish(obj, material, smooth=True, bevel=0.0, subsurf=0):
+def finish(obj, material, smooth=True, bevel=0.0):
     obj.data.materials.append(material)
-    if smooth:
-        for p in obj.data.polygons:
-            p.use_smooth = True
+    for p in obj.data.polygons:
+        p.use_smooth = smooth
     if bevel:
-        m = obj.modifiers.new('bevel', 'BEVEL'); m.width = bevel; m.segments = 2
-    if subsurf:
-        m = obj.modifiers.new('sub', 'SUBSURF'); m.levels = subsurf; m.render_levels = subsurf
+        m = obj.modifiers.new('bevel', 'BEVEL')
+        m.width = bevel * SC
+        m.segments = 4
+    parts.append(obj)
     return obj
 
 
-def ellipsoid(name, loc, scale, material, seg=24, rings=16):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=1, location=loc)
-    o = bpy.context.active_object; o.name = name; o.scale = scale
-    finish(o, material)
-    parts.append(o)
-    return o
+def ellipsoid(name, c, r, material, seg=32, rings=20):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=1, location=P(*c))
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (r[0] * SC, r[1] * SC, r[2] * SC)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(o, material)
 
 
-def box(name, loc, size, material, rot=(0, 0, 0), bevel=0.0008):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
-    o = bpy.context.active_object; o.name = name; o.scale = size
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)   # so the bevel width is in metres
-    finish(o, material, smooth=False, bevel=bevel)
-    parts.append(o)
-    return o
+def box(name, c, size, material, rot=(0, 0, 0), bevel=0.0, smooth=False):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=P(*c), rotation=rot)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (size[0] * SC, size[1] * SC, size[2] * SC)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(o, material, smooth=smooth, bevel=bevel)
 
 
-def cylinder(name, a, b, r1, r2, material, seg=16):
-    """Cylinder / cone from point a to point b."""
-    a, b = Vector(a), Vector(b)
-    d = b - a
-    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r1, radius2=r2, depth=d.length, location=(a + b) / 2)
-    o = bpy.context.active_object; o.name = name
+def cyl(name, a, b, r1, r2, material, seg=16):
+    """Tube / cone from real point a to real point b."""
+    va, vb = Vector(P(*a)), Vector(P(*b))
+    d = vb - va
+    bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r1 * SC, radius2=r2 * SC, depth=d.length, location=(va + vb) / 2)
+    o = bpy.context.active_object
+    o.name = name
     o.rotation_mode = 'QUATERNION'
     o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
-    finish(o, material)
-    parts.append(o)
-    return o
+    return finish(o, material)
 
 
-# ---- cabin: rounded box, bulbous nose, windshield, side windows, sliding doors ----
-def rbox(name, loc, size, material, bevel=0.006, rot=(0, 0, 0)):
-    o = box(name, loc, size, material, rot, bevel)
-    o.modifiers['bevel'].segments = 4
-    for p in o.data.polygons:
-        p.use_smooth = True
-    return o
+# ---------------------------------------------------------------- hull
+# cabin: a tall rounded block; the belly is as deep as the cabin
+box('cabin', (-0.55, 0, 1.85), (4.1, 2.3, 1.85), OLIVE, bevel=0.42, smooth=True)
+box('belly', (0.3, 0, 1.15), (4.6, 1.8, 0.7), OLIVE, bevel=0.3, smooth=True)
+# nose: a rounded bubble ahead of the cabin and a deep chin below it
+ellipsoid('nose', (2.15, 0, 1.95), (2.15, 1.15, 0.95), OLIVE)
+ellipsoid('chin', (2.8, 0, 1.3), (1.5, 0.95, 0.55), OLIVE)
+# glazing: big curved windshield, chin window, cockpit side windows
+ellipsoid('windshield', (2.5, 0, 2.28), (1.62, 1.12, 0.84), GLASS)
+for s_ in (-1, 1):
+    for px, py in ((2.15, 0.62), (3.2, 0.32)):
+        box('windshield_pillar', (px, s_ * py, 2.35), (0.1, 0.08, 1.05), DARK, rot=(s_ * 0.35, 0, 0))
+box('windshield_header', (1.55, 0, 2.95), (0.3, 1.9, 0.12), DARK, bevel=0.04)
+ellipsoid('chin_window', (3.3, 0, 1.45), (1.1, 0.78, 0.4), GLASS)
+for s in (-1, 1):
+    box('cockpit_window', (1.55, s * 1.12, 2.15), (1.5, 0.06, 0.62), GLASS, rot=(0, 0, s * 0.18), bevel=0.05)
+    box('cockpit_door', (0.95, s * 1.16, 1.65), (1.5, 0.06, 1.25), PANEL, bevel=0.05)
+    box('door_frame', (0.95, s * 1.165, 2.32), (1.6, 0.05, 0.09), DARK)
+    # sliding cabin door with two windows and the rail above and below
+    box('sliding_door', (-1.15, s * 1.16, 1.75), (2.3, 0.06, 1.5), PANEL, bevel=0.05)
+    for wx in (-1.75, -0.7):
+        box('door_window', (wx, s * 1.2, 2.18), (0.8, 0.05, 0.6), GLASS, bevel=0.04)
+    box('door_rail', (-1.15, s * 1.2, 1.0), (2.5, 0.06, 0.1), METAL)
+    box('door_rail', (-1.15, s * 1.2, 2.6), (2.5, 0.06, 0.1), METAL)
+    box('door_handle', (-0.25, s * 1.21, 1.75), (0.12, 0.05, 0.3), METAL)
+box('floor_plate', (0.3, 0, 0.82), (4.4, 1.6, 0.12), DARK)
 
-rbox('cabin', (-0.005, 0, -0.002), (0.082, 0.056, 0.062), OLIVE, 0.011)
-ellipsoid('nose', (0.044, 0, -0.004), (0.036, 0.028, 0.03), OLIVE, 32, 20)
-ellipsoid('windshield', (0.05, 0, 0.007), (0.03, 0.0255, 0.021), GLASS, 32, 20)
-for y in (-1, 1):
-    box('windshield_pillar', (0.044, y * 0.0125, 0.012), (0.004, 0.0015, 0.03), DARK, rot=(0, 0, y * 0.5), bevel=0.0003)
-    box('side_window', (0.02, y * 0.0283, 0.01), (0.026, 0.0016, 0.02), GLASS, bevel=0.0004)
-    box('door', (-0.027, y * 0.0287, -0.002), (0.034, 0.0016, 0.05), DARK, bevel=0.0006)
-    box('door_window', (-0.031, y * 0.0291, 0.006), (0.02, 0.0012, 0.02), GLASS, bevel=0.0003)
-    box('door_rail', (-0.027, y * 0.0293, -0.028), (0.044, 0.0016, 0.003), METAL, bevel=0.0003)
-box('floor', (0.0, 0, -0.034), (0.09, 0.05, 0.004), DARK)
-ellipsoid('chin', (0.04, 0, -0.026), (0.03, 0.022, 0.012), DARK, 16, 8)
-box('landing_light', (0.07, 0, -0.012), (0.004, 0.006, 0.004), CREAM)
+# roof: transmission fairing with the intake grill, engine deck, exhaust, antenna, beacon
+box('transmission', (-0.2, 0, 3.05), (3.0, 1.55, 0.75), OLIVE, bevel=0.3, smooth=True)
+cyl('intake', (1.2, 0, 3.0), (1.45, 0, 3.0), 0.5, 0.5, METAL, 20)
+box('engine_deck', (-2.0, 0, 3.0), (2.4, 1.35, 0.6), OLIVE, bevel=0.25, smooth=True)
+cyl('exhaust', (-3.1, 0, 3.1), (-4.0, 0, 3.25), 0.32, 0.26, METAL, 16)
+box('antenna', (0.9, 0, 3.55), (0.3, 0.06, 0.6), BLACK, rot=(0, -0.3, 0))
+ellipsoid('beacon', (-1.0, 0, 3.52), (0.16, 0.16, 0.12), RED_L, 8, 6)
+box('vent', (-1.2, 0, 3.32), (0.5, 0.9, 0.05), DARK)
 
-# ---- roof: transmission, intake, engine cowl, exhaust ----
-rbox('transmission', (-0.005, 0, 0.037), (0.05, 0.036, 0.018), OLIVE, 0.006)
-cylinder('intake', (0.026, 0, 0.038), (0.033, 0, 0.038), 0.0095, 0.0095, METAL, 20)
-rbox('engine_cowl', (-0.04, 0, 0.034), (0.042, 0.03, 0.014), OLIVE, 0.005)
-cylinder('exhaust', (-0.061, 0, 0.036), (-0.072, 0, 0.037), 0.0075, 0.0058, METAL, 16)
-for x in (-0.03, -0.045):
-    box('vent', (x, 0, 0.0415), (0.006, 0.02, 0.0012), DARK, bevel=0.0002)
+# ---------------------------------------------------------------- tail
+cyl('boom', (-2.4, 0, 2.2), (-8.3, 0, 2.6), 0.8, 0.22, OLIVE, 24)
+box('boom_fairing', (-2.6, 0, 1.85), (1.2, 1.5, 0.9), OLIVE, bevel=0.3, smooth=True)
+box('fin', (-8.0, 0, 3.95), (1.9, 0.14, 2.9), OLIVE, rot=(0, math.radians(-24), 0), bevel=0.05)
+box('fin_cap', (-8.95, 0, 5.2), (0.6, 0.16, 0.2), DARK, rot=(0, math.radians(-24), 0))
+box('stabiliser', (-7.8, 0, 2.35), (0.95, 3.0, 0.08), DARK)
+for s in (-1, 1):
+    box('stab_tip', (-7.8, s * 1.5, 2.35), (0.95, 0.35, 0.1), RED)
+cyl('tail_skid', (-8.1, 0, 2.3), (-8.6, 0, 1.5), 0.07, 0.07, METAL, 8)
+ellipsoid('tail_light', (-8.95, 0, 5.05), (0.12, 0.12, 0.12), RED_L, 8, 6)
+for s in (-1, 1):
+    box('boom_stripe', (-5.5, s * 0.36, 2.4), (1.4, 0.02, 0.5), DARK)
 
-# ---- tail: tapered boom, swept fin, stabiliser, tail skid, beacon ----
-cylinder('boom', (-0.05, 0, 0.012), (-0.172, 0, 0.02), 0.0135, 0.0055, OLIVE, 20)
-box('fin', (-0.168, 0, 0.037), (0.034, 0.0055, 0.048), OLIVE, rot=(0, math.radians(-22), 0), bevel=0.0006)
-box('fin_cap', (-0.176, 0, 0.058), (0.01, 0.006, 0.004), DARK, rot=(0, math.radians(-22), 0), bevel=0.0003)
-box('stabiliser', (-0.142, 0, 0.016), (0.018, 0.052, 0.003), DARK, bevel=0.0006)
-cylinder('tail_skid', (-0.158, 0, 0.018), (-0.17, 0, 0.0), 0.0016, 0.0016, METAL, 8)
-ellipsoid('beacon', (-0.176, 0, 0.062), (0.0035, 0.0035, 0.0035), RED_L, 8, 6)
+# ---------------------------------------------------------------- skids
+for s, light in ((-1, GREEN_L), (1, RED_L)):
+    y = s * 1.4
+    cyl('skid', (-2.3, y, 0.1), (2.2, y, 0.1), 0.075, 0.075, METAL, 10)
+    cyl('skid_toe', (2.2, y, 0.1), (3.0, y, 0.55), 0.075, 0.075, METAL, 10)
+    cyl('skid_heel', (-2.3, y, 0.1), (-2.7, y, 0.35), 0.075, 0.075, METAL, 10)
+    for x, lean in ((1.4, 0.3), (-1.3, -0.15)):
+        cyl('leg', (x, y, 0.1), (x + lean, s * 1.0, 1.0), 0.07, 0.07, METAL, 8)
+    ellipsoid('nav_light', (2.0, s * 1.22, 1.0), (0.1, 0.1, 0.1), light, 8, 6)
+for x, lean in ((1.4, 0.3), (-1.3, -0.15)):
+    cyl('cross_tube', (x + lean, -1.0, 1.0), (x + lean, 1.0, 1.0), 0.07, 0.07, METAL, 8)
 
-# ---- skids: tall tubes with upturned toes, cross tubes ----
-for y, light in ((-0.038, GREEN_L), (0.038, RED_L)):
-    cylinder('skid', (-0.05, y, -0.072), (0.052, y, -0.072), 0.0032, 0.0032, METAL, 10)
-    cylinder('skid_toe', (0.052, y, -0.072), (0.066, y, -0.062), 0.0032, 0.0032, METAL, 10)
-    for x in (0.03, -0.03):
-        cylinder('strut', (x, y, -0.072), (x, y * 0.72, -0.034), 0.0026, 0.0026, METAL, 8)
-    ellipsoid('nav_light', (0.04, y * 0.78, -0.03), (0.003, 0.003, 0.003), light, 8, 6)
-for x in (0.03, -0.03):
-    cylinder('cross_tube', (x, -0.0275, -0.034), (x, 0.0275, -0.034), 0.0026, 0.0026, METAL, 8)
-
-# ---- rocket pods on outriggers (7 tubes each, red noses) ----
-for y in (-0.052, 0.052):
-    cylinder('pylon', (0.0, y * 0.58, -0.022), (0.004, y, -0.026), 0.003, 0.003, DARK, 8)
-    cylinder('pod', (-0.014, y, -0.026), (0.026, y, -0.026), 0.0095, 0.0095, OLIVE, 16)
-    cylinder('pod_cap', (0.026, y, -0.026), (0.03, y, -0.026), 0.0095, 0.0075, DARK, 16)
+# ---------------------------------------------------------------- weapons: rocket pods and nose guns
+for s in (-1, 1):
+    cyl('pylon', (0.1, s * 1.1, 1.55), (0.1, s * 2.0, 1.55), 0.08, 0.08, DARK, 8)
+    cyl('pod', (-0.65, s * 2.0, 1.45), (0.95, s * 2.0, 1.45), 0.36, 0.36, OLIVE, 20)
+    cyl('pod_cap', (0.95, s * 2.0, 1.45), (1.12, s * 2.0, 1.45), 0.36, 0.3, DARK, 20)
     for k in range(7):
         a = k * math.pi / 3
-        oy, oz = (0, 0) if k == 6 else (0.0036 * math.cos(a), 0.0036 * math.sin(a))
-        cylinder('rocket', (0.02, y + oy, -0.026 + oz), (0.034, y + oy, -0.026 + oz), 0.0017, 0.0017, CREAM, 8)
-        cylinder('rocket_nose', (0.034, y + oy, -0.026 + oz), (0.039, y + oy, -0.026 + oz), 0.0017, 0.0, RED, 8)
+        oy, oz = (0, 0) if k == 6 else (0.19 * math.cos(a), 0.19 * math.sin(a))
+        cyl('rocket', (0.8, s * 2.0 + oy, 1.45 + oz), (1.3, s * 2.0 + oy, 1.45 + oz), 0.085, 0.085, WHITE, 8)
+        cyl('rocket_nose', (1.3, s * 2.0 + oy, 1.45 + oz), (1.55, s * 2.0 + oy, 1.45 + oz), 0.085, 0.0, RED, 8)
+for s in (-1, 1):
+    cyl('nose_gun', (3.6, s * 0.45, 0.9), (5.0, s * 0.45, 0.9), 0.06, 0.06, METAL, 8)
+    cyl('nose_gun_mount', (3.4, s * 0.45, 1.0), (3.7, s * 0.45, 0.88), 0.14, 0.12, DARK, 10)
 
-# ---- nose turret: ball and twin barrels ----
-ellipsoid('turret', (0.056, 0, -0.026), (0.011, 0.009, 0.009), METAL, 16, 10)
-for ay in (-0.0028, 0.0028):
-    cylinder('barrel', (0.062, ay, -0.0275), (0.088, ay, -0.0275), 0.0017, 0.0017, METAL, 8)
-cylinder('barrel_clamp', (0.076, 0, -0.0275), (0.078, 0, -0.0275), 0.005, 0.005, DARK, 10)
+# ---------------------------------------------------------------- mast, linkages
+cyl('mast', (0, 0, 3.4), (0, 0, 4.55), 0.17, 0.14, METAL, 16)
+cyl('swashplate', (0, 0, 3.8), (0, 0, 3.95), 0.4, 0.4, DARK, 16)
+for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2):
+    cyl('control_rod', (0.38 * math.cos(a), 0.38 * math.sin(a), 3.9), (0.3 * math.cos(a), 0.3 * math.sin(a), 4.45), 0.03, 0.03, METAL, 6)
 
-# ---- mast ----
-cylinder('mast', (0, 0, 0.044), (0, 0, 0.058), 0.0048, 0.004, METAL, 12)
-
-# join the body parts
+# join the body
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:
     o.select_set(True)
 bpy.context.view_layer.objects.active = parts[0]
-bpy.ops.object.convert(target='MESH')          # apply modifiers
+bpy.ops.object.convert(target='MESH')          # apply the bevel modifiers
 bpy.ops.object.join()
 body = bpy.context.active_object
 body.name = 'body'
-bpy.ops.object.origin_set(type='ORIGIN_CURSOR')    # cursor is at the world origin
+bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
 
-# ---- main rotor: two wide blades, yoke, Bell stabiliser bar with paddles; origin on the hub (0, 0, 0.06) ----
-bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, 0.06))
-main = bpy.context.active_object; main.name = 'main_rotor'
-rotor_parts = []
-bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.0065, depth=0.008, location=(0, 0, 0.06))
-hub = bpy.context.active_object; hub.name = 'hub'; finish(hub, METAL); rotor_parts.append(hub)
-for sx in (-1, 1):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * 0.047, 0, 0.0615))
-    bl = bpy.context.active_object; bl.name = 'blade'; bl.scale = (0.088, 0.0125, 0.0016)
-    finish(bl, BLACK, smooth=False, bevel=0.0004); rotor_parts.append(bl)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * 0.0845, 0, 0.0615))
-    tip = bpy.context.active_object; tip.name = 'blade_tip'; tip.scale = (0.009, 0.0127, 0.0018)
-    finish(tip, YELLOW, smooth=False); rotor_parts.append(tip)
-    # stabiliser bar and paddle
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, sx * 0.0225, 0.0675))
-    fb = bpy.context.active_object; fb.name = 'flybar'; fb.scale = (0.0018, 0.045, 0.0018)
-    finish(fb, METAL, smooth=False); rotor_parts.append(fb)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, sx * 0.047, 0.0675))
-    pd = bpy.context.active_object; pd.name = 'paddle'; pd.scale = (0.009, 0.012, 0.0014)
-    finish(pd, CREAM, smooth=False, bevel=0.0003); rotor_parts.append(pd)
-for o in rotor_parts:
-    o.parent = main
-    o.matrix_parent_inverse = main.matrix_world.inverted()
+# ---------------------------------------------------------------- main rotor: two blades, hub, Bell stabiliser bar
+bpy.ops.object.empty_add(type='PLAIN_AXES', location=P(0, 0, 4.65))
+main = bpy.context.active_object
+main.name = 'main_rotor'
+rparts = []
 
-# ---- tail rotor (two blades, on the left of the fin): origin on its hub; spins about the sideways axis ----
-bpy.ops.object.empty_add(type='PLAIN_AXES', location=(-0.176, 0.0105, 0.04))
-tail = bpy.context.active_object; tail.name = 'tail_rotor'
-tail_parts = []
-bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.0028, depth=0.007, location=(-0.176, 0.0105, 0.04), rotation=(math.pi / 2, 0, 0))
-th = bpy.context.active_object; th.name = 'tail_hub'; finish(th, YELLOW); tail_parts.append(th)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.176, 0.0125, 0.04), rotation=(0, math.radians(20), 0))
-tb = bpy.context.active_object; tb.name = 'tail_blade'; tb.scale = (0.006, 0.0014, 0.04)
-finish(tb, BLACK, smooth=False, bevel=0.0003); tail_parts.append(tb)
-for o in tail_parts:
-    o.parent = tail
-    o.matrix_parent_inverse = tail.matrix_world.inverted()
 
-# ---- export ----
+def child(parent, plist, obj):
+    obj.parent = parent
+    obj.matrix_parent_inverse = parent.matrix_world.inverted()
+
+
+def rotor_box(name, c, size, material, bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=P(*c))
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (size[0] * SC, size[1] * SC, size[2] * SC)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    o.data.materials.append(material)
+    if bevel:
+        m = o.modifiers.new('bevel', 'BEVEL'); m.width = bevel * SC; m.segments = 2
+    rparts.append(o)
+    return o
+
+
+rotor_box('hub', (0, 0, 4.65), (0.55, 0.5, 0.3), METAL, 0.06)
+for s in (-1, 1):
+    rotor_box('blade', (s * 3.95, 0, 4.7), (6.9, 0.53, 0.05), BLACK, 0.01)
+    rotor_box('blade_tip', (s * 7.0, 0, 4.7), (0.6, 0.54, 0.055), YELLOW)
+    rotor_box('flybar', (0, s * 1.15, 5.02), (0.1, 2.3, 0.1), METAL)
+    rotor_box('paddle', (0, s * 2.45, 5.02), (0.3, 0.85, 0.06), WHITE, 0.02)
+rotor_box('flybar_post', (0, 0, 4.85), (0.14, 0.14, 0.4), METAL)
+for o in rparts:
+    child(main, None, o)
+
+# ---------------------------------------------------------------- tail rotor: two blades on the left of the fin
+HUBP = (-8.85, 0.42, 4.2)
+bpy.ops.object.empty_add(type='PLAIN_AXES', location=P(*HUBP))
+tail = bpy.context.active_object
+tail.name = 'tail_rotor'
+tparts = []
+bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.14 * SC, depth=0.3 * SC, location=P(*HUBP), rotation=(math.pi / 2, 0, 0))
+th = bpy.context.active_object
+th.name = 'tail_hub'
+th.data.materials.append(METAL)
+tparts.append(th)
+for sgn in (-1, 1):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=P(HUBP[0], HUBP[1] + 0.08, HUBP[2] + sgn * 0.7), rotation=(0, math.radians(12) * sgn, 0))
+    tb = bpy.context.active_object
+    tb.name = 'tail_blade'
+    tb.scale = (0.26 * SC, 0.05 * SC, 1.3 * SC)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    tb.data.materials.append(BLACK)
+    tparts.append(tb)
+for o in tparts:
+    child(tail, None, o)
+
+# ---------------------------------------------------------------- export
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_apply=True,
                           export_cameras=False, export_lights=False, export_materials='EXPORT')

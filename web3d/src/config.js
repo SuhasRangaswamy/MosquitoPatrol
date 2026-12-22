@@ -9,7 +9,7 @@ export const PHYSICS = {
   maxSteps: 12,             // at most this many steps per frame (prevents a spiral after a stall)
 };
 
-// The helicopter gunship (the only aircraft). A toy helicopter: about 17 cm long with the tail, rotor 15 cm.
+// The helicopter gunship (the only aircraft). A toy Bell UH-1H Huey at 1:60: about 21 cm long with the tail, rotor 24 cm across (visual only; only the 7.5 cm sphere collides).
 export const HELI = {
   radius: 0.075,            // collision sphere around the body
 
@@ -58,7 +58,7 @@ export const BULLET = {
   radius: 0.0045,           // drawn thickness
   length: 0.05,             // drawn streak length
   muzzle: 0.1,              // metres ahead of the helicopter's centre (the gun barrel tip)
-  muzzleDrop: 0.025,        // and this far below it (the chin turret)
+  muzzleDrop: 0.04,         // and this far below it (the nose guns)
   assistCone: 9 * DEG,      // beginner mode: bullets bend toward a mosquito this close to the aim line
   assistRange: 6,           // ... and at most this far away
 };
@@ -74,8 +74,8 @@ export const ROCKET = {
   life: 2.6,                // seconds before it burns out (and explodes)
   blast: 0.55,              // blast radius, metres
   fuse: 0.12,               // explodes when this close to a mosquito
-  muzzleSide: 0.052,        // rockets leave from the two wing pods, alternating sides
-  muzzleDrop: 0.022,
+  muzzleSide: 0.033,        // rockets leave from the two side pods, alternating sides
+  muzzleDrop: 0.048,
 };
 
 // Mosquitoes: targets that wander through the house and scatter when the helicopter comes near.
@@ -113,7 +113,7 @@ export const CAMERA = {
   near: 0.02,
   // First-person view: the eye sits in the canopy (metres from the centre, +x forward, +y up) and looks
   // along the gun's aim.
-  fpvEye: [0.038, 0.022, 0],
+  fpvEye: [0.026, -0.03, 0],
   fpvFov: 80,
   fpvNear: 0.005,
   far: 60,

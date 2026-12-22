@@ -40,9 +40,8 @@ function fromModel(scene) {
   scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   const main = scene.getObjectByName('main_rotor'), tail = scene.getObjectByName('tail_rotor');
   const discMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.082, 40), discMat);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.12, 48), discMat);
   disc.rotation.x = -Math.PI / 2;
-  disc.position.y = 0.0;
   main.add(disc);
   let angle = 0;
   root.userData.update = (dt, spin = 1) => {
